@@ -1,0 +1,468 @@
+<!DOCTYPE html>
+<html lang="en-GB">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Open Voices: open, consent-verified African-accented English</title>
+  <meta name="description" content="Open Voices is an open-source, non-commercial, consent-verified dataset and benchmark of African-accented English, tagged by country, ethnic group, first language, gender and adult age band, with verifiable provenance on every file.">
+  <meta name="theme-color" content="#f5efe4">
+
+  <meta property="og:type" content="website">
+  <meta property="og:site_name" content="Open Voices">
+  <meta property="og:title" content="Open Voices: open, consent-verified African-accented English">
+  <meta property="og:description" content="An open-source, non-commercial dataset and benchmark of African-accented English, tagged by country, ethnic group, first language, gender and adult age band, with verifiable provenance on every file.">
+  <meta property="og:locale" content="en_GB">
+  <meta name="twitter:card" content="summary">
+  <meta name="twitter:title" content="Open Voices: open, consent-verified African-accented English">
+  <meta name="twitter:description" content="An open-source, non-commercial dataset and benchmark of African-accented English, with verifiable provenance on every file.">
+
+  <link rel="icon" href="/favicon.svg" type="image/svg+xml">
+  <link rel="preload" href="/fonts/fraunces.woff2" as="font" type="font/woff2" crossorigin>
+  <link rel="preload" href="/fonts/source-sans-3.woff2" as="font" type="font/woff2" crossorigin>
+  <link rel="stylesheet" href="/styles.css">
+  <script src="/script.js" defer></script>
+</head>
+<body>
+  <a class="skip-link" href="#main">Skip to content</a>
+
+  <header class="site-header">
+    <div class="wrap header-inner">
+      <a class="brand" href="#top" aria-label="Open Voices, back to top">
+        <svg class="brand-mark" viewBox="0 0 40 40" aria-hidden="true" focusable="false">
+          <rect width="40" height="40" rx="9" fill="#1f3d2f"/>
+          <g fill="#f5efe4">
+            <rect x="7" y="17" width="3" height="6" rx="1.5"/>
+            <rect x="12" y="13" width="3" height="14" rx="1.5"/>
+            <rect x="17" y="9" width="3" height="22" rx="1.5"/>
+            <rect x="22" y="14" width="3" height="12" rx="1.5"/>
+          </g>
+          <g fill="#d98b5f">
+            <rect x="27" y="11" width="3" height="18" rx="1.5"/>
+            <rect x="32" y="16" width="3" height="8" rx="1.5"/>
+          </g>
+        </svg>
+        <span class="brand-name">Open Voices</span>
+      </a>
+
+      <button class="nav-toggle" type="button" aria-expanded="false" aria-controls="site-nav" hidden>
+        <span class="nav-toggle-bars" aria-hidden="true"></span>
+        <span class="nav-toggle-label">Menu</span>
+      </button>
+
+      <nav id="site-nav" class="site-nav" aria-label="Primary">
+        <ul>
+          <li><a href="#gap">The gap</a></li>
+          <li><a href="#open-source">Why open source</a></li>
+          <li><a href="#pilot">Regional pilot</a></li>
+          <li><a href="#deliverables">Deliverables</a></li>
+          <li><a href="#involved">Get involved</a></li>
+          <li><a class="nav-gh" href="https://github.com/blackboxmerkle-core/open-voices" rel="noopener">GitHub<span class="visually-hidden"> repository (opens on GitHub)</span></a></li>
+        </ul>
+      </nav>
+    </div>
+  </header>
+
+  <main id="main">
+    <span id="top" tabindex="-1"></span>
+
+    <!-- HERO -->
+    <section class="hero" aria-labelledby="hero-title">
+      <div class="wrap hero-grid">
+        <div class="hero-copy">
+          <p class="eyebrow">Open-source · Non-commercial · Regional pilot</p>
+          <h1 id="hero-title">English as it is really spoken across Africa, recorded with consent and published in the open.</h1>
+          <p class="lede">Open Voices is an open-source, non-commercial, consent-verified dataset and benchmark of African-accented English. Every recording is tagged by country, ethnic group, first language, gender and adult age band, and published with verifiable provenance on every file, so that open speech models can learn to hear and speak African English.</p>
+          <div class="hero-actions">
+            <a class="btn btn-primary" href="#pilot">Explore the regional pilot</a>
+            <a class="btn btn-secondary" href="https://github.com/blackboxmerkle-core/open-voices" rel="noopener">View on GitHub</a>
+          </div>
+          <ul class="hero-tags" aria-label="Metadata tags on every recording">
+            <li>country</li>
+            <li>ethnic group</li>
+            <li>first language</li>
+            <li>gender</li>
+            <li>adult age band</li>
+            <li>provenance</li>
+          </ul>
+        </div>
+
+        <figure class="hero-figure" aria-labelledby="hero-fig-caption">
+          <svg class="coverage" viewBox="0 0 420 380" role="img" aria-label="Schematic map of southern and eastern Africa marking the four pilot countries, Zambia, Zimbabwe, Botswana and Namibia, and the control country, Kenya.">
+            <defs>
+              <pattern id="dots" width="12" height="12" patternUnits="userSpaceOnUse">
+                <circle cx="1.5" cy="1.5" r="1" fill="#c9bda8"/>
+              </pattern>
+            </defs>
+            <rect x="0" y="0" width="420" height="380" fill="url(#dots)" opacity="0.7"/>
+            <!-- simplified coastlines and borders, schematic only -->
+            <g class="land" fill="#ece3d2" stroke="#b9ab93" stroke-width="1.2" stroke-linejoin="round">
+              <path d="M262 22 L300 30 L330 52 L352 92 L362 140 L350 176 L326 196 L300 190 L282 170 L270 140 L262 100 L252 60 Z"/>
+              <path d="M150 150 L214 146 L262 150 L270 140 L282 170 L262 196 L236 206 L214 230 L200 222 L176 204 L156 180 Z"/>
+              <path d="M60 196 L150 190 L156 180 L176 204 L200 222 L214 230 L196 262 L170 276 L130 270 L92 256 L64 232 Z"/>
+              <path d="M64 232 L92 256 L130 270 L120 300 L100 330 L70 326 L52 290 Z"/>
+              <path d="M170 276 L196 262 L214 230 L236 206 L250 230 L244 270 L226 306 L200 322 L176 312 L164 292 Z"/>
+              <path d="M120 300 L130 270 L170 276 L164 292 L176 312 L160 340 L130 344 L110 330 Z"/>
+            </g>
+            <path d="M262 22 L300 30 L330 52 L352 92 L362 140 L350 176 L326 196" fill="none" stroke="#8d7f69" stroke-width="1.4"/>
+
+            <g class="wave" fill="none" stroke="#b5532a" stroke-width="1.6" stroke-linecap="round" opacity="0.55">
+              <path d="M20 60 q10 -18 20 0 t20 0 t20 0 t20 0"/>
+              <path d="M300 320 q10 -14 20 0 t20 0 t20 0 t20 0"/>
+            </g>
+
+            <!-- pilot markers -->
+            <g class="marker marker-pilot">
+              <circle cx="222" cy="184" r="7"/>
+              <circle cx="214" cy="238" r="7"/>
+              <circle cx="132" cy="226" r="7"/>
+              <circle cx="84" cy="282" r="7"/>
+            </g>
+            <g class="marker marker-control">
+              <circle cx="304" cy="128" r="8"/>
+            </g>
+            <g class="map-labels" font-family="'IBM Plex Mono', ui-monospace, monospace" font-size="13" fill="#1e1b17">
+              <text x="222" y="176" text-anchor="middle">Zambia</text>
+              <text x="226" y="246">Zimbabwe</text>
+              <text x="132" y="216" text-anchor="middle">Botswana</text>
+              <text x="84" y="306" text-anchor="middle">Namibia</text>
+              <text x="318" y="124">Kenya</text>
+            </g>
+          </svg>
+          <figcaption id="hero-fig-caption">
+            <span class="legend"><span class="swatch swatch-pilot" aria-hidden="true"></span>Pilot countries</span>
+            <span class="legend"><span class="swatch swatch-control" aria-hidden="true"></span>Control baseline</span>
+            <span class="fig-note">Schematic, not to scale.</span>
+          </figcaption>
+        </figure>
+      </div>
+    </section>
+
+    <!-- THE GAP -->
+    <section id="gap" class="section section-gap" aria-labelledby="gap-title">
+      <div class="wrap">
+        <div class="section-head">
+          <p class="eyebrow">01 · The gap</p>
+          <h2 id="gap-title">Open speech AI underserves African speakers because the data is missing or locked away.</h2>
+          <p class="section-intro">Anyone who wants to build a speech product that understands or speaks African English either pays a gatekeeper or goes without.</p>
+        </div>
+
+        <div class="fact-grid">
+          <article class="fact">
+            <p class="fact-figure">CC&nbsp;BY-NC-SA</p>
+            <h3>The closest public corpus is non-commercial only</h3>
+            <p>AfriSpeech-200, the closest research corpus, has about 200 hours from 2,463 speakers, 120 accents and 13 countries, with Nigeria at about 67% of the hours. Its licence is CC BY-NC-SA 4.0, so it is non-commercial only.</p>
+            <p class="cite">Source: <a href="https://huggingface.co/datasets/intronhealth/afrispeech-200" rel="noopener">AfriSpeech-200 on Hugging Face</a></p>
+          </article>
+
+          <article class="fact">
+            <p class="fact-figure">4 <span>countries</span></p>
+            <h3>Mainstream African English voices stop at four countries</h3>
+            <p>Microsoft Azure Speech offers African English text-to-speech in only four locales: <code>en-NG</code>, <code>en-KE</code>, <code>en-ZA</code> and <code>en-TZ</code>, one female and one male voice each: Nigeria, Kenya, South Africa and Tanzania.</p>
+            <p class="cite">Source: <a href="https://learn.microsoft.com/en-us/azure/ai-services/speech-service/language-support?tabs=tts" rel="noopener">Azure AI Speech language support</a></p>
+          </article>
+
+          <article class="fact">
+            <p class="fact-figure">Closed</p>
+            <h3>Commercial accent data sits behind closed APIs</h3>
+            <p>Commercial options are closed APIs or per-voice licences, and those licences often exclude AI training. Marketplaces sell labels such as “African (General)” or “Nigerian accent”, not catalogues tagged to ethnic groups.</p>
+          </article>
+
+          <article class="fact">
+            <p class="fact-figure">Country <span>only</span></p>
+            <h3>Ethnic group and first language are missing</h3>
+            <p>What is missing is ethnic-group resolution: samples tagged to the speaker’s group and first language, not just the country, with recorded consent, speaker ID verification, and only approved recordings released.</p>
+          </article>
+        </div>
+      </div>
+    </section>
+
+    <!-- WHY OPEN SOURCE -->
+    <section id="open-source" class="section section-open" aria-labelledby="open-title">
+      <div class="wrap">
+        <div class="section-head">
+          <p class="eyebrow">02 · Why open source matters</p>
+          <h2 id="open-title">Open data removes the toll for everyone at once.</h2>
+        </div>
+
+        <ol class="reasons">
+          <li>
+            <h3>Against commercial lock-in</h3>
+            <p>The best public corpus is non-commercial only, and the commercial options are closed APIs or per-voice licences that often exclude AI training. Open data removes that toll for everyone at once.</p>
+          </li>
+          <li>
+            <h3>Against accent bias</h3>
+            <p>When African accents are missing from the data, speech models that are trained and tested on it serve those speakers worst. Only an open dataset lets anyone retrain, measure and publish fixes, instead of waiting for a vendor to decide it’s worth doing.</p>
+          </li>
+          <li>
+            <h3>African ownership of the narrative</h3>
+            <p>If Africa’s voices only exist inside foreign proprietary products, the value and the decisions about how those voices are used sit outside the continent. An open, community-governed archive keeps African speakers and builders as owners and contributors, not just raw material.</p>
+          </li>
+          <li>
+            <h3>A free public resource for local builders</h3>
+            <p>Open data and open tooling let African startups, universities and public bodies build voice assistants, accessibility tools, education and health services on the same base as large companies, without paying licence fees.</p>
+          </li>
+          <li>
+            <h3>A shared, reproducible benchmark</h3>
+            <p>Openly published, ethnic-group-tagged data gives the field a shared benchmark, so claims like “works on African accents” can be tested at group level rather than taken on trust.</p>
+          </li>
+          <li>
+            <h3>Long-term preservation</h3>
+            <p>Accents and the first languages behind them change and fade. An open archive with versioning and clear metadata keeps a record that survives any single company, which is what cultural preservation funders look for.</p>
+          </li>
+          <li>
+            <h3>Auditable consent and provenance</h3>
+            <p>Being open about the consent, ID-verification and approval process lets contributors and users see exactly how every recording was obtained. That builds the trust a community dataset depends on.</p>
+          </li>
+        </ol>
+      </div>
+    </section>
+
+    <!-- PILOT -->
+    <section id="pilot" class="section section-pilot" aria-labelledby="pilot-title">
+      <div class="wrap">
+        <div class="section-head">
+          <p class="eyebrow">03 · The 12-month regional pilot</p>
+          <h2 id="pilot-title">Five countries. One method, proved before any wider rollout.</h2>
+          <p class="section-intro">Four pilot countries without a mainstream English speech voice today, plus Kenya as a control baseline.</p>
+        </div>
+
+        <div class="pilot-explorer" data-pilot>
+          <div class="tabs" role="tablist" aria-label="Pilot countries" hidden>
+            <button role="tab" id="tab-zm" aria-controls="panel-zm" aria-selected="true" type="button">Zambia</button>
+            <button role="tab" id="tab-zw" aria-controls="panel-zw" aria-selected="false" tabindex="-1" type="button">Zimbabwe</button>
+            <button role="tab" id="tab-bw" aria-controls="panel-bw" aria-selected="false" tabindex="-1" type="button">Botswana</button>
+            <button role="tab" id="tab-na" aria-controls="panel-na" aria-selected="false" tabindex="-1" type="button">Namibia</button>
+            <button role="tab" id="tab-ke" aria-controls="panel-ke" aria-selected="false" tabindex="-1" type="button">Kenya <span class="tab-note">control</span></button>
+          </div>
+
+          <div class="panels">
+            <article class="panel" id="panel-zm" role="tabpanel" aria-labelledby="tab-zm" tabindex="0">
+              <p class="panel-kicker">Pilot country · Month 3</p>
+              <h3>Zambia</h3>
+              <p>One of the four pilot countries. None of them has a mainstream English speech voice today. One month in situ, with a partner university for recruitment, ethics review and local supervision.</p>
+              <dl class="panel-meta">
+                <div><dt>Role</dt><dd>Pilot country</dd></div>
+                <div><dt>Fieldwork</dt><dd>One month in situ</dd></div>
+                <div><dt>Example index</dt><dd><code>en-ZM-x-bemba-f-30s-lusaka</code></dd></div>
+              </dl>
+            </article>
+
+            <article class="panel" id="panel-zw" role="tabpanel" aria-labelledby="tab-zw" tabindex="0">
+              <p class="panel-kicker">Pilot country · Month 4</p>
+              <h3>Zimbabwe</h3>
+              <p>One of the four pilot countries. None of them has a mainstream English speech voice today. One month in situ, with a partner university for recruitment, ethics review and local supervision.</p>
+              <dl class="panel-meta">
+                <div><dt>Role</dt><dd>Pilot country</dd></div>
+                <div><dt>Fieldwork</dt><dd>One month in situ</dd></div>
+              </dl>
+            </article>
+
+            <article class="panel" id="panel-bw" role="tabpanel" aria-labelledby="tab-bw" tabindex="0">
+              <p class="panel-kicker">Pilot country · Month 5</p>
+              <h3>Botswana</h3>
+              <p>One of the four pilot countries. None of them has a mainstream English speech voice today. One month in situ, with a partner university for recruitment, ethics review and local supervision.</p>
+              <dl class="panel-meta">
+                <div><dt>Role</dt><dd>Pilot country</dd></div>
+                <div><dt>Fieldwork</dt><dd>One month in situ</dd></div>
+              </dl>
+            </article>
+
+            <article class="panel" id="panel-na" role="tabpanel" aria-labelledby="tab-na" tabindex="0">
+              <p class="panel-kicker">Pilot country · Month 6</p>
+              <h3>Namibia</h3>
+              <p>One of the four pilot countries. None of them has a mainstream English speech voice today. One month in situ, with a partner university for recruitment, ethics review and local supervision.</p>
+              <dl class="panel-meta">
+                <div><dt>Role</dt><dd>Pilot country</dd></div>
+                <div><dt>Fieldwork</dt><dd>One month in situ</dd></div>
+              </dl>
+            </article>
+
+            <article class="panel panel-control" id="panel-ke" role="tabpanel" aria-labelledby="tab-ke" tabindex="0">
+              <p class="panel-kicker">Control country · Month 7</p>
+              <h3>Kenya</h3>
+              <p>Kenya is already covered by Azure (<code>en-KE</code>) and existing corpora. This gives us a baseline to compare data quality and model performance against. One month in situ, with a partner university for recruitment, ethics review and local supervision.</p>
+              <dl class="panel-meta">
+                <div><dt>Role</dt><dd>Control baseline</dd></div>
+                <div><dt>Locale</dt><dd><code>en-KE</code></dd></div>
+                <div><dt>Fieldwork</dt><dd>One month in situ</dd></div>
+              </dl>
+            </article>
+          </div>
+        </div>
+
+        <div class="method-grid">
+          <div class="method">
+            <h3>How the pilot works</h3>
+            <ul class="check-list">
+              <li><strong>University partnerships.</strong> A university in each country, for recruitment, ethics review and local supervision.</li>
+              <li><strong>One month in situ per country.</strong> Fieldwork on the ground in each of the five countries.</li>
+              <li><strong>Volunteer adult cohorts.</strong> In each country, 10 to 20 adult volunteers, split equally between women and men, across the adult age bands: young adult, adult, middle age and old. No minors at this stage.</li>
+              <li><strong>One standard script.</strong> Each participant reads one standard script of about 2 minutes, built to exercise the main features of each accent, recorded as clips of 30 seconds, 1 minute and 3 minutes.</li>
+              <li><strong>Local legal consent contracts.</strong> Recorded informed consent under locally drafted contracts, ID verification, and review before release.</li>
+              <li><strong>Verifiable provenance.</strong> A provenance record shipped with every file.</li>
+            </ul>
+          </div>
+
+          <div class="timeline-wrap">
+            <h3 id="timeline-title">12-month plan</h3>
+            <table class="timeline" aria-labelledby="timeline-title">
+              <thead>
+                <tr><th scope="col">Months</th><th scope="col">Work</th></tr>
+              </thead>
+              <tbody>
+                <tr><th scope="row">1–2</th><td>Local contract drafting and legal review, university partnership agreements, ethics approvals, finalise the script and schema, and test the recording app</td></tr>
+                <tr><th scope="row">3</th><td>Zambia, one month in situ</td></tr>
+                <tr><th scope="row">4</th><td>Zimbabwe, one month in situ</td></tr>
+                <tr><th scope="row">5</th><td>Botswana, one month in situ</td></tr>
+                <tr><th scope="row">6</th><td>Namibia, one month in situ</td></tr>
+                <tr><th scope="row">7</th><td>Kenya (control), one month in situ</td></tr>
+                <tr><th scope="row">8–10</th><td>Review, cleaning and provenance records; first public dataset and tooling release</td></tr>
+                <tr><th scope="row">11–12</th><td>Benchmark results against the Kenya control, method report, templates, and a plan for the next phase</td></tr>
+              </tbody>
+            </table>
+            <p class="note">The order of countries is flexible to fit university calendars.</p>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- DELIVERABLES -->
+    <section id="deliverables" class="section section-deliverables" aria-labelledby="deliv-title">
+      <div class="wrap">
+        <div class="section-head">
+          <p class="eyebrow">04 · Open deliverables and provenance</p>
+          <h2 id="deliv-title">Everything the pilot produces will be open.</h2>
+          <p class="section-intro">The data, the recording tools, the benchmark and the method, so any community can repeat it.</p>
+        </div>
+
+        <div class="deliverables">
+          <article>
+            <p class="deliv-num" aria-hidden="true">01</p>
+            <h3>Consent-verified dataset</h3>
+            <p>A dataset release covering five countries, with 50 to 100 consenting adult volunteers, tagged by country, ethnic group, first language, gender and adult age band.</p>
+          </article>
+          <article>
+            <p class="deliv-num" aria-hidden="true">02</p>
+            <h3>Standard reading script</h3>
+            <p>One standard script of about 2 minutes, built to exercise the main features of each accent, recorded as clips of 30 seconds, 1 minute and 3 minutes.</p>
+          </article>
+          <article>
+            <p class="deliv-num" aria-hidden="true">03</p>
+            <h3>Metadata schema and sample IDs</h3>
+            <p>The indexing schema. Every clip carries a BCP 47 and ISO 639-3 index, such as <code>en-ZM-x-bemba-f-30s-lusaka</code>.</p>
+          </article>
+          <article>
+            <p class="deliv-num" aria-hidden="true">04</p>
+            <h3>Open recording tools</h3>
+            <p>The recording app, the consent and verification flow, and the indexing schema, all open source.</p>
+          </article>
+          <article>
+            <p class="deliv-num" aria-hidden="true">05</p>
+            <h3>Reproducible benchmark</h3>
+            <p>A reproducible benchmark that compares open ASR and TTS models on the four pilot countries against the Kenya control.</p>
+          </article>
+          <article>
+            <p class="deliv-num" aria-hidden="true">06</p>
+            <h3>Open replication methodology</h3>
+            <p>A public method report and a set of consent and contract templates, so any community can repeat the process.</p>
+          </article>
+        </div>
+
+        <div class="schema-block">
+          <div class="schema-head">
+            <h3 id="schema-title">Sample ID structure</h3>
+            <button class="copy-btn" type="button" data-copy="schema-example" hidden>Copy example</button>
+          </div>
+          <pre class="schema-code" id="schema-example" tabindex="0" aria-labelledby="schema-title"><code>en-ZM-x-bemba-f-30s-lusaka</code></pre>
+          <p class="copy-status" role="status" aria-live="polite"></p>
+
+          <p class="note">Index built on <a href="https://www.rfc-editor.org/rfc/rfc5646.html" rel="noopener">BCP 47 (RFC 5646)</a> tags and <a href="https://iso639-3.sil.org/" rel="noopener">ISO 639-3</a> first-language codes. The full schema will be published with the pilot.</p>
+        </div>
+
+        <div class="principles">
+          <h3>Consent, verification and authenticity</h3>
+          <div class="principle-grid">
+            <div>
+              <h4>Informed, recorded consent</h4>
+              <p>Consent is recorded under locally drafted contracts. Because ethnic origin and voice used for identification can be special-category data, consent should be explicit, collected in plain language, and withdrawable.</p>
+            </div>
+            <div>
+              <h4>ID verification</h4>
+              <p>Speakers pass identity and liveness checks before recording. Identity details are kept in a restricted identity store, not in the public catalogue. Age band is taken from the verified ID date of birth.</p>
+            </div>
+            <div>
+              <h4>Graded authenticity</h4>
+              <p>Identity proves who recorded, not which accent or community a speaker represents. A speaker’s own declaration is necessary but never sufficient, so it sits beside other evidence, such as community or linguist review.</p>
+            </div>
+            <div>
+              <h4>Review before release</h4>
+              <p>Only approved recordings are released, and each file ships with a provenance record of consent, verification status and capture metadata, so model builders can see where their data came from.</p>
+            </div>
+            <div>
+              <h4>Adults only at this stage</h4>
+              <p>The pilot records volunteer adult cohorts only. No minors at this stage.</p>
+            </div>
+            <div>
+              <h4>Open to audit</h4>
+              <p>Being open about the consent, ID-verification and approval process lets contributors and users see exactly how every recording was obtained.</p>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- GET INVOLVED -->
+    <section id="involved" class="section section-involved" aria-labelledby="involved-title">
+      <div class="wrap">
+        <div class="section-head">
+          <p class="eyebrow">05 · Get involved</p>
+          <h2 id="involved-title">Help us make Africa’s voices open.</h2>
+          <p class="section-intro">Open Voices is built in public. Follow the work, ask questions and contribute through the public GitHub repository.</p>
+        </div>
+
+        <div class="involve-grid">
+          <article>
+            <h3>Universities</h3>
+            <p>Partner universities support recruitment, ethics review and local supervision in each country.</p>
+            <a href="https://github.com/blackboxmerkle-core/open-voices/issues" rel="noopener">Open an issue on GitHub</a>
+          </article>
+          <article>
+            <h3>Open-source speech builders</h3>
+            <p>Help shape the recording tools, the indexing schema and the reproducible benchmark.</p>
+            <a href="https://github.com/blackboxmerkle-core/open-voices/issues" rel="noopener">Contribute via GitHub issues</a>
+          </article>
+          <article>
+            <h3>Funders</h3>
+            <p>Follow progress on the regional pilot and the public releases as they are published.</p>
+            <a href="https://github.com/blackboxmerkle-core/open-voices" rel="noopener">Follow the repository</a>
+          </article>
+        </div>
+
+        <div class="longterm">
+          <p>If the pilot works, the same method, partnerships and templates scale country by country across Africa and then to other regions. The result is a permanent public good that keeps ownership of African voices with African speakers.</p>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <footer class="site-footer">
+    <div class="wrap footer-grid">
+      <div>
+        <p class="footer-brand">Open Voices</p>
+        <p>An open-source, non-commercial dataset and benchmark of African-accented English.</p>
+      </div>
+      <nav aria-label="Footer">
+        <ul>
+          <li><a href="https://github.com/blackboxmerkle-core/open-voices" rel="noopener">GitHub repository</a></li>
+          <li><a href="https://github.com/blackboxmerkle-core/open-voices/issues" rel="noopener">Issues</a></li>
+          <li><a href="https://github.com/blackboxmerkle-core/open-voices/blob/main/LICENSE" rel="noopener">Licence (Apache-2.0)</a></li>
+        </ul>
+      </nav>
+      <div class="footer-legal">
+        <p>Repository code is released under the <a href="https://github.com/blackboxmerkle-core/open-voices/blob/main/LICENSE" rel="noopener">Apache-2.0 licence</a>. Typefaces are self-hosted under the SIL Open Font License.</p>
+        <p class="back-top"><a href="#top">Back to top</a></p>
+      </div>
+    </div>
+  </footer>
+</body>
+</html>
