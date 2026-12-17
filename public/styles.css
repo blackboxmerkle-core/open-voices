@@ -186,7 +186,7 @@ code {
   text-decoration: none;
   color: var(--ink);
 }
-.brand-mark { width: 2.1rem; height: 2.1rem; }
+.brand-mark { width: 2.35rem; height: 2.35rem; }
 .brand-name {
   font-family: var(--serif);
   font-size: 1.35rem;
@@ -284,6 +284,17 @@ code {
   color: var(--ink-soft);
   max-width: 38rem;
 }
+.niche {
+  font-size: 1.02rem;
+  line-height: 1.55;
+  color: var(--ink);
+  border-left: 3px solid var(--terracotta);
+  padding: 0.15rem 0 0.15rem 1rem;
+  max-width: 38rem;
+  margin: 1.25rem 0 0;
+}
+.niche strong { color: var(--terracotta-deep); }
+
 .hero-actions {
   display: flex;
   flex-wrap: wrap;
