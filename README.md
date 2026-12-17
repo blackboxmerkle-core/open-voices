@@ -1,8 +1,6 @@
 # open-voices
 
-This is the open voices pilot repository.
-
-**Open Voices** is an open-source, non-commercial, consent-verified dataset and benchmark of African-accented English. Recordings are tagged by country, ethnic group, first language, gender and adult age band, with verifiable provenance on every file.
+**Open Voices** is a commercially licensable catalogue of consent-verified African-accented English voice samples, tagged by country, ethnic group, first language, gender and age band across Africa's 54 countries, with provenance on every file.
 
 This repository currently contains the **public landing page**: a zero-build static site, prepared for [Firebase Hosting](https://firebase.google.com/docs/hosting).
 
@@ -16,12 +14,12 @@ This repository currently contains the **public landing page**: a zero-build sta
 └── public/
     ├── index.html       # Landing page
     ├── styles.css       # Responsive, mobile-first styles
-    ├── script.js        # Progressive enhancement (mobile nav, pilot country tabs, copy button)
+    ├── script.js        # Progressive enhancement (mobile nav, buyer tabs, copy button)
     ├── favicon.svg
     └── fonts/           # Self-hosted fonts (SIL Open Font License; see OFL-*.txt)
 ```
 
-The page works without JavaScript: the pilot country panels are shown as stacked cards, and the navigation is shown in full.
+The page works without JavaScript: the buyer panels are shown as stacked cards, and the navigation is shown in full.
 
 ## Preview locally
 

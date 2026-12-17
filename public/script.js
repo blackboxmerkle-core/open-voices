@@ -42,8 +42,8 @@
     }
   }
 
-  /* Pilot country tabs (WAI-ARIA tabs pattern with arrow-key navigation) */
-  var explorer = document.querySelector("[data-pilot]");
+  /* Buyer tabs (WAI-ARIA tabs pattern with arrow-key navigation) */
+  var explorer = document.querySelector("[data-tabs]");
   if (explorer) {
     var tablist = explorer.querySelector('[role="tablist"]');
     var tabs = Array.prototype.slice.call(explorer.querySelectorAll('[role="tab"]'));
