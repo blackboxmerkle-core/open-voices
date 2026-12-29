@@ -40,8 +40,22 @@ def register_user(conn: sqlite3.Connection, email: str, password: str, display_n
     if len(password) < 8:
         raise HTTPException(status_code=422, detail="Password must be at least 8 characters.")
     
-    if conn.execute("SELECT id FROM users WHERE email = ?", (email,)).fetchone():
-        raise HTTPException(status_code=409, detail="An account with this email already exists.")
+    existing = conn.execute("SELECT id, password_hash FROM users WHERE email = ?", (email,)).fetchone()
+    if existing:
+        legacy_id = existing["id"]
+        has_data = any(
+            conn.execute(q, (legacy_id,)).fetchone()
+            for q in (
+                "SELECT 1 FROM minute_balances WHERE user_id = ?",
+                "SELECT 1 FROM renders WHERE user_id = ?",
+                "SELECT 1 FROM licences WHERE holder_id = ?",
+            )
+        )
+        if existing["password_hash"] or has_data:
+            raise HTTPException(status_code=409, detail="An account with this email already exists.")
+        # Replace an empty account left over from the earlier passwordless sign-in.
+        conn.execute("DELETE FROM sessions WHERE user_id = ?", (legacy_id,))
+        conn.execute("DELETE FROM users WHERE id = ?", (legacy_id,))
     
     user_id = f"usr_{uuid.uuid4().hex[:12]}"
     now = utc_now_iso()

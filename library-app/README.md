@@ -52,6 +52,10 @@ uvicorn app.main:app --reload --port 8000
 * **Docs**: http://localhost:8000/docs/library
 * **Health check**: http://localhost:8000/health
 
+## Legacy accounts
+
+Registering with an email left over from the earlier passwordless sign-in replaces that empty account. Accounts with a password or any data are never replaced.
+
 ## Deployment
 
 The library is hosted at [library.openvoices.blackboxmerkle.xyz](https://library.openvoices.blackboxmerkle.xyz) on the shared VPS.
