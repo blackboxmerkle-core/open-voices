@@ -4,12 +4,15 @@
 
 This repository holds the **Open Voices website**: the commercial Open Voices landing page, a zero-build static site prepared for [Firebase Hosting](https://firebase.google.com/docs/hosting). The website lives in its own self-contained folder, `website/`.
 
+Note: `field-recorder-app` and `openvoices-service` have moved to the separate private repository https://github.com/blackboxmerkle-core/open-voices-commercial, and `library-app` is fully standalone.
+
 ## Repository layout
 
 ```
 .
 ├── LICENSE              # Apache-2.0
 ├── README.md
+├── library-app/         # The fully standalone server-hosted library app
 └── website/             # The commercial Open Voices landing page
     ├── firebase.json    # Firebase Hosting configuration (serves website/public/)
     └── public/
