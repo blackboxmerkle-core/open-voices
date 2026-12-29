@@ -743,13 +743,14 @@
                     return `
                 <div class="voice-card">
                     <div class="voice-header">
-                        <div class="voice-title">${escapeHtml(v.ethnic_group)} English 
+                        <div class="voice-title">${({'Bemba':'bemba','Lozi':'lozi'}[v.ethnic_group]) ? `<img src="/static/flags/${({'Bemba':'bemba','Lozi':'lozi'})[v.ethnic_group]}.svg" width="20" title="${escapeHtml(v.ethnic_group)} flag" alt="${escapeHtml(v.ethnic_group)} flag" style="vertical-align:middle; margin-right:6px;">` : ''}${escapeHtml(v.ethnic_group)} English 
                             <span title="${genderLabel}" aria-label="${genderLabel}" style="display:inline-flex; align-items:center; vertical-align:middle; margin-left:4px;">${genderSvg}</span>
                             <span title="${ageLabel}" aria-label="${ageLabel}" style="display:inline-flex; align-items:center; vertical-align:middle; margin-left:4px;">${ageSvg}</span>
                             <img src="https://flagcdn.com/${escapeHtml(v.country_iso3166.toLowerCase())}.svg" width="20" title="${escapeHtml(v.country)}" aria-label="${escapeHtml(v.country)}" style="vertical-align:middle; margin-left:4px;">
                         </div>
                     </div>
                     <div class="voice-meta">${escapeHtml(v.age_range)}</div>
+                    <div class="voice-meta" style="font-family:monospace; font-size:0.75rem; overflow-wrap:anywhere;" title="${escapeHtml(v.sample_id)}">${escapeHtml(v.bcp47_private_use)}</div>
                     ${v.preview_url ? `<audio controls src="${escapeHtml(v.preview_url)}" preload="none"></audio>` : ''}
                     <div class="voice-actions">
                         <button class="btn btn-secondary btn-sm" onclick="selectForPurchase('${escapeHtml(v.id)}')">Buy Minutes</button>

@@ -90,6 +90,8 @@ Each row is one sample set, which the API calls a "voice": English spoken with o
 
 ### Catalogue presentation
 
+* Each card shows its tag (for example `en-ZM-x-bemba-f-adult-lusaka`), with the full sample ID on hover. Where Wikipedia lists a flag for the ethnic group, it appears left of the title: Bemba ([source](https://en.wikipedia.org/wiki/Bemba_people)) and Lozi ([source](https://en.wikipedia.org/wiki/Lozi_people)).
+
 * Age groups have provisional ranges, pending owner confirmation: child 5–12, teen 13–17, young adult 18–24, adult 25–39, middle age 40–59, old 60+. The API and MCP return `age_range`.
 * Every speaker reads the same script, "A Map of Voices". It is stored once in `recording_scripts`, served at `GET /api/v1/recording-script` and shown once on the page.
 * Voice cards show no description, script or licence text. Licence records are still issued and available through the API and MCP.
