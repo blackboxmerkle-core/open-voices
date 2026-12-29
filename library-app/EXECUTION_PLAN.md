@@ -1,5 +1,9 @@
 # Open Voices Library App — Execution Plan
 
+## Sequencing
+
+The library app is the core of Open Voices and is built first. The commercial components will be built later, once the library is live and the owner is happy with it.
+
 ## 1. Delivery Strategy
 
 The Open Voices Library App is executed using an incremental, prototype-first engineering model:
@@ -16,17 +20,17 @@ The Open Voices Library App is executed using an incremental, prototype-first en
 Phase 1 delivers a fully functional, self-contained web application, REST API, and Model Context Protocol (MCP) server.
 
 ### Architecture & Capabilities Implemented
-* **Core Framework & Database:** FastAPI web engine backed by SQLite (`library.db`) managed via SQLAlchemy 2.0 async session handlers and Alembic migrations.
-* **Web UI & Interactive Discovery:** Jinja2 server-rendered interface integrated with Leaflet.js maps. Users can visually search voices by geographic region, dialect, accent, gender, and language.
-* **Authentication & Credit Balances:** Prototype session authentication with local email login, tracking per-user minute balances and purchased voice access rights.
+* **Core Framework & Database:** FastAPI web engine backed by SQLite (`library.db`) accessed through Python's `sqlite3` module.
+* **Web UI & Interactive Discovery:** Jinja2 server-rendered interface integrated with Leaflet.js maps. Users can search voices by language, region and free text.
+* **Authentication & Credit Balances:** Prototype session authentication with local email login, tracking minute balances per user and voice.
 * **Payment Integration:**
   * Web-based minute top-up stub for rapid UI workflow testing.
-  * Native x402 protocol integration supporting micropayments via Base Sepolia USDC for paywalled sample downloads (`/voices/{id}/sample.wav`) and direct script rendering (`/api/v1/render`).
-* **Synthesis Engine Abstraction:** `VoiceRenderer` interface coupled with `StubWavRenderer`, delivering real synthesized WAV outputs based on text input length, accurately estimating duration, deducting user minute credits, and issuing signed license records.
+  * x402-style Base Sepolia USDC payment flow for sample purchases (`/api/v1/voices/{voice_id}/sample/purchase`) and minute purchases (`/api/v1/voices/{voice_id}/minutes/purchase`), with simulated verification by default.
+* **Synthesis Engine Abstraction:** `VoiceRenderer` interface coupled with `StubWavRenderer`, producing placeholder WAV tones. The app estimates duration, deducts minutes and issues licence records.
 * **Programmatic & AI Interfaces:**
   * Full REST API documented via OpenAPI (`/docs`).
   * Model Context Protocol (MCP) server operating dual transports (`stdio` for local AI desktop clients and HTTP `POST /mcp` for remote LLM integrations).
-* **Test Automation:** Comprehensive `pytest` test suite covering API endpoints, web routes, MCP handlers, x402 middleware, database operations, and renderer contracts.
+* **Test Automation:** Six `pytest` tests covering health and UI, search, login, minute purchase and rendering, x402 sample purchase, and MCP.
 
 ---
 
@@ -83,11 +87,11 @@ Phase 4 introduces advanced audio creation capabilities and tools for expanding 
 ## 6. Verification & Acceptance Criteria per Phase
 
 ### Phase 1 (Completed)
-- [x] Application launches via `uvicorn main:app` and initializes `library.db` automatically.
+- [x] Application launches via `uvicorn app.main:app` and initializes `library.db` automatically.
 - [x] Web UI renders interactive Leaflet map filtering voices by region and language.
-- [x] Web checkout stub and x402 Base Sepolia testnet endpoints accept payments and issue minute credits.
+- [x] Web checkout stub and the simulated x402 flow issue minute credits.
 - [x] `StubWavRenderer` produces valid `.wav` file headers, deducts minutes, and records license entries.
-- [x] Dual-mode MCP server (`stdio` and `POST /mcp`) executes tool calls (`list_voices`, `search_voices`, `render_script`).
+- [x] Dual-mode MCP server (`stdio` and `POST /mcp`) executes tool calls (`search_voices`, `list_regions`, `get_voice_sample`, `purchase_voice_licence`, `verify_licence`).
 - [x] All `pytest` tests pass cleanly.
 
 ### Phase 2 Acceptance Criteria
