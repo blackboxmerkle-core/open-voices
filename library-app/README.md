@@ -54,17 +54,14 @@ uvicorn app.main:app --reload --port 8000
 
 ## Deployment
 
-Target: `https://library.openvoices.blackboxmerkle.xyz` on the shared VPS (`ssh avtf-vps`, user `africavsthefutureops`).
+The library is hosted at [library.openvoices.blackboxmerkle.xyz](https://library.openvoices.blackboxmerkle.xyz) on the shared VPS.
 
-1. DNS A record points to `77.216.191.89`.
-2. Run the app as a systemd service on `127.0.0.1:8765` with `uvicorn`.
-3. The server's reverse proxy is Caddy (root/Docker). Add a site block to the Caddyfile:
-   ```
-   library.openvoices.blackboxmerkle.xyz {
-       reverse_proxy 127.0.0.1:8765
-   }
-   ```
-4. Reload Caddy (requires root/docker access).
+* It runs in a Docker container named `openvoices-library` on port 8000, built from `/opt/openvoices-library/src`.
+* The database and audio are stored in `/opt/openvoices-library/data`.
+* The server's shared Caddy proxy forwards the domain to the container over the `botiny_default` network.
+* To redeploy, copy the updated `library-app` into `/opt/openvoices-library/src`, rebuild the `openvoices-library:local` image and restart the container.
+
+---
 
 ## Running Tests
 
