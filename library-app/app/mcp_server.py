@@ -17,6 +17,7 @@ import sys
 from typing import Any
 
 from app.config import Settings, get_settings
+from app.database import AGE_GROUP_RANGES, get_recording_script
 from app.database import LISTABLE_SQL, get_clips, get_connection, get_listable_voice, init_db, row_to_dict
 from app.licensing import get_licence, issue_licence
 from app.x402 import PaymentRequirement, verify_and_record_x402_payment
@@ -35,7 +36,7 @@ MCP_TOOLS: list[dict[str, Any]] = [
             "properties": {
                 "ethnic_group": {"type": "string", "description": "Ethnic group (e.g. 'Bemba', 'Shona-Zezuru', 'Kikuyu')."},
                 "gender": {"type": "string", "enum": ["female", "male"], "description": "Speaker gender."},
-                "age_group": {"type": "string", "enum": ["child", "teen", "young-adult", "adult", "middle-age", "old"], "description": "Speaker age group."},
+                "age_group": {"type": "string", "enum": ["child", "teen", "young-adult", "adult", "middle-age", "old"], "description": "Speaker age group: child 5–12, teen 13–17, young-adult 18–24, adult 25–39, middle-age 40–59, old 60+ (provisional)."},
                 "country": {"type": "string", "description": "Country name or ISO 3166-1 alpha-2 code (e.g. 'Zambia', 'ZM')."},
             },
             "additionalProperties": False,
@@ -175,13 +176,13 @@ def voice_summary(v: dict[str, Any]) -> dict[str, Any]:
         "ethnic_group": v["ethnic_group"],
         "gender": v["gender"],
         "age_group": v["age_group"],
+        "age_range": AGE_GROUP_RANGES.get(v["age_group"], ""),
         "approval_status": v["approval_status"],
         "sample_price_usdc": v["sample_price_usdc"],
         "price_per_minute_usdc": v["price_per_minute_usdc"],
         "licence_type": "buyout",
         "is_example_data": bool(v["is_example_data"]),
     }
-
 
 def _sample_requirement(voice: dict[str, Any], settings: Settings) -> PaymentRequirement:
     price = float(voice["sample_price_usdc"])
@@ -234,8 +235,7 @@ def _call_tool(
         detail = voice_summary(v)
         detail.update(
             {
-                "sample_phrase": v["sample_phrase"],
-                "elicitation_script": v["elicitation_script"],
+                "recording_script": get_recording_script(conn),
                 "sample_sha256": v["sample_sha256"],
                 "clips": get_clips(conn, v["id"]),
                 "consent_status": v["consent_status"],

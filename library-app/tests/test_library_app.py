@@ -53,7 +53,9 @@ def test_catalogue_is_english_ethnic_accent_sets_for_pilot_countries(client):
     assert {v["country"] for v in voices} == PILOT
     for v in voices:
         assert v["is_example_data"] is True
-        assert v["name"].startswith("[Example]")
+        assert not v["name"].startswith("[Example]")
+        assert v["age_range"]
+        assert "sample_phrase" not in v and "description" not in v
         assert v["spoken_language"] == "English"
         assert v["spoken_language_iso639_3"] == "eng"
         assert v["bcp47"] == f"en-{v['country_iso3166']}"
@@ -67,7 +69,8 @@ def test_catalogue_is_english_ethnic_accent_sets_for_pilot_countries(client):
         assert "royalt" not in json.dumps(v).lower()
         assert [c["clip_length"] for c in v["clips"]] == ["30s", "1min", "3min"]
         assert [c["target_duration_seconds"] for c in v["clips"]] == [30.0, 60.0, 180.0]
-        assert "map of voices" in v["sample_phrase"].lower()
+    script = client.get("/api/v1/recording-script").json()
+    assert script["title"] == "A Map of Voices" and script["text"]
     # Both genders are represented in every pilot country
     for country in PILOT:
         genders = {v["gender"] for v in voices if v["country"] == country}

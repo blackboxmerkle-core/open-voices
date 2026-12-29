@@ -20,7 +20,7 @@ from app.auth import (
     resolve_user,
 )
 from app.config import Settings, get_settings
-from app.database import get_clips, get_connection, get_listable_voice, init_db, utc_now_iso
+from app.database import AGE_GROUP_RANGES, get_clips, get_connection, get_listable_voice, get_recording_script, init_db, utc_now_iso
 from app.licensing import get_licence, issue_licence, list_licences_for_holder
 from app.mcp_server import handle_mcp_request, query_regions, query_voices
 from app.database import LISTABLE_SQL
@@ -64,12 +64,10 @@ def _voice_to_out(v: dict[str, Any], conn) -> VoiceOut:
         ethnic_group=v["ethnic_group"],
         gender=v["gender"],
         age_group=v["age_group"],
+        age_range=AGE_GROUP_RANGES.get(v["age_group"], ""),
         city=v["city"],
         latitude=v["latitude"],
         longitude=v["longitude"],
-        description=v["description"],
-        sample_phrase=v["sample_phrase"],
-        elicitation_script=v["elicitation_script"],
         sample_duration_seconds=v["sample_duration_seconds"],
         sample_sha256=v["sample_sha256"],
         clips=get_clips(conn, v["id"]),
@@ -83,7 +81,6 @@ def _voice_to_out(v: dict[str, Any], conn) -> VoiceOut:
         is_example_data=bool(v["is_example_data"]),
         preview_url=f"/api/v1/voices/{v['id']}/preview",
     )
-
 
 def create_app() -> FastAPI:
     @asynccontextmanager
@@ -128,9 +125,13 @@ def create_app() -> FastAPI:
             )
         return user
 
+    @app.get("/api/v1/recording-script")
+    def api_recording_script(conn=Depends(get_db)):
+        return get_recording_script(conn)
+
     # ── Web UI ──────────────────────────────────────────────────────────
     @app.get("/", response_class=HTMLResponse, include_in_schema=False)
-    def index(request: Request):
+    def index(request: Request, conn=Depends(get_db)):
         settings = get_settings()
         return templates.TemplateResponse(
             request=request,
@@ -142,9 +143,10 @@ def create_app() -> FastAPI:
                 "x402_usdc_asset": settings.x402_usdc_asset,
                 "x402_pay_to": settings.x402_pay_to,
                 "renderer_backend": settings.renderer_backend,
+                "recording_script": get_recording_script(conn),
+                "age_group_ranges": AGE_GROUP_RANGES,
             },
         )
-
     @app.get("/health", tags=["system"])
     def health():
         settings = get_settings()

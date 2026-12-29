@@ -17,7 +17,7 @@ from typing import Any
 
 from app.renderer import ensure_sample_wav
 
-SCHEMA_VERSION = 3
+SCHEMA_VERSION = 4
 
 # Age groups in the full catalogue model. The pilot records adults only.
 AGE_GROUPS = ["child", "teen", "young-adult", "adult", "middle-age", "old"]
@@ -33,12 +33,31 @@ BUYOUT_LICENCE_TERMS = (
     "are due to any party. Final licence wording is pending business review."
 )
 
-# Opening of the English elicitation script "A Map of Voices" (project research, section 4.2).
-ELICITATION_SCRIPT_OPENING = (
-    "Hello, and welcome. My name is ______, and I'm speaking to you from ______. "
-    "Today I want to leave you with a simple idea: a map of voices is also a map of people. "
-    "Please sit with me for three short minutes."
-)
+RECORDING_SCRIPT_TITLE = "A Map of Voices"
+AGE_GROUP_RANGES = {"child": "5–12", "teen": "13–17", "young-adult": "18–24", "adult": "25–39", "middle-age": "40–59", "old": "60+"}
+ELICITATION_SCRIPT = """Hello, and welcome. My name is ______, and I’m speaking to you from ______. Today I want to leave you with a simple idea: a map of voices is also a map of people. Please sit with me for three short minutes.
+
+I will not keep you long. I still believe we should sit and think, then speak. If I leave this seat, will the idea still live? This week I will meet three teachers who teach reading and speaking, not just listing facts.
+
+Last afternoon, after class, we walked the long path past the market and asked a farmer about his cattle and his garden. He laughed, then answered: “The grass is short, the tomatoes are hard, and the last basket is already at the back of the car.”
+
+I think this is the thing, though: three thick books, thirty-three thin papers, and something for their brother. They say the monthly meeting is on the third Thursday of the month. Don’t throw those things away.
+
+The teacher from Accra parked the car near the harbour market after a hard morning. Her sister in Nairobi later wrote a short report for the board. Are we starting at four, or after?
+
+She asked for the texts, the maps, and the lists. In six months the group wants the strengths and the facts, not excuses. The world still asks us to hold these standards.
+
+I have five bad bags and a big tub of beans. Please leave the lid on, and don’t let the food go bad. David saved the old card for the archive.
+
+On Friday we’ll take the slow boat down the wide mouth of the river, then join the noisy boys at the church. The cook put the full sugar in a good blue bowl. I thought the cloth was long, but it was not. The sun came up, and someone struck a drum.
+
+Please write this down: thirteen, not thirty; fifteen hundred, not one thousand five hundred only if you prefer that style; the third of March 2016; a temperature of 36.8; 150,000 naira; 2,500 Kenyan shillings; 99.50 rand; room B12; and a ratio of 3 to 1.
+
+Ngozi met Kwame, Wanjiku, and Thabo in Lagos, then flew to Accra, Nairobi, Harare, Kigali, Addis Ababa, and Luanda. They talked about Ouagadougou, Bloemfontein, and a small clinic in Enugu. Please say each name as you would say it at home.
+
+Did you lock the door? You locked the door, didn’t you? Was it Monday, Tuesday, or Wednesday? I wanted the RED bag, not the blue one. Can we go now? How did they know?
+
+Thank you for your time. Safe journey. We will talk again soon. Goodbye."""
 
 # Pilot countries: Zambia, Zimbabwe, Botswana, Namibia; Kenya is the control.
 PILOT_COUNTRIES: dict[str, dict[str, Any]] = {
@@ -94,12 +113,11 @@ def _build_example_sets() -> list[dict[str, Any]]:
         sample_id = f"{tag}-{SEED_DATE}-{seq}"
         approved = status == "approved"
         age_label = age.replace("-", " ")
-        role = "control country" if c["pilot_role"] == "control" else "pilot country"
         sets.append(
             {
                 "id": sample_id,
                 "sample_id": sample_id,
-                "name": f"[Example] {group} English, {gender}, {age_label} ({c['country']})",
+                "name": f"{group} English, {gender}, {age_label} ({c['country']})",
                 "spoken_language": "English",
                 "spoken_language_iso639_3": "eng",
                 "bcp47": f"en-{iso}",
@@ -114,12 +132,6 @@ def _build_example_sets() -> list[dict[str, Any]]:
                 "city": c["city"],
                 "latitude": c["lat"],
                 "longitude": c["lon"],
-                "description": (
-                    f"[Example Data] English spoken with a {group} accent from {c['country']} "
-                    f"({role}), {gender} speaker, {age_label}. Placeholder audio, not a real recording."
-                ),
-                "sample_phrase": ELICITATION_SCRIPT_OPENING,
-                "elicitation_script": "A Map of Voices (English elicitation script)",
                 "licence_terms": BUYOUT_LICENCE_TERMS,
                 "price_per_minute_usdc": 0.25,
                 "sample_price_usdc": 0.50,
@@ -132,7 +144,6 @@ def _build_example_sets() -> list[dict[str, Any]]:
                     "source": "Prototype seed data; no real speaker recorded",
                     "ethnic_group_source": "african-ethnic-groups-full.csv (project research)",
                     "recording_method": "Mobile field recorder app with ID verification (planned)",
-                    "elicitation_script": "A Map of Voices, English elicitation script",
                     "consent_id": f"example-consent-{iso.lower()}-{seq}",
                     "consent_model": "Buyout",
                     "jurisdiction": "United Kingdom (UK GDPR)",
@@ -197,9 +208,6 @@ CREATE TABLE IF NOT EXISTS voices (
     city TEXT NOT NULL,
     latitude REAL NOT NULL,
     longitude REAL NOT NULL,
-    description TEXT NOT NULL,
-    sample_phrase TEXT NOT NULL,
-    elicitation_script TEXT NOT NULL,
     sample_audio_path TEXT NOT NULL,
     sample_sha256 TEXT NOT NULL,
     sample_duration_seconds REAL NOT NULL,
@@ -274,9 +282,14 @@ CREATE TABLE IF NOT EXISTS renders (
     licence_id TEXT NOT NULL REFERENCES licences(id),
     created_at TEXT NOT NULL
 );
+
+CREATE TABLE IF NOT EXISTS recording_scripts (id INTEGER PRIMARY KEY CHECK (id = 1), title TEXT NOT NULL, text TEXT NOT NULL);
 """
 
 
+def get_recording_script(conn: sqlite3.Connection) -> dict:
+    row = conn.execute("SELECT title, text FROM recording_scripts WHERE id = 1").fetchone()
+    return {"title": row["title"], "text": row["text"]}
 def _migrate_if_needed(conn: sqlite3.Connection) -> None:
     """Drop the pre-realignment prototype catalogue (generic example voices).
 
@@ -292,12 +305,14 @@ def _migrate_if_needed(conn: sqlite3.Connection) -> None:
             conn.execute(f"DROP TABLE IF EXISTS {table}")
         conn.commit()
         conn.execute("PRAGMA foreign_keys = ON;")
-    # Remove the speaker's first-language fields while keeping existing sets,
+    # Remove the speaker's first-language and deprecated fields while keeping existing sets,
     # licences, balances and renders.
-    for col in ("first_language", "first_language_iso639_3"):
+    for col in ("first_language", "first_language_iso639_3", "description", "sample_phrase", "elicitation_script"):
         current = {r[1] for r in conn.execute("PRAGMA table_info(voices)").fetchall()}
         if col in current:
             conn.execute(f"ALTER TABLE voices DROP COLUMN {col}")
+    if cols:
+        conn.execute("UPDATE voices SET name = substr(name, 11) WHERE substr(name, 1, 10) = '[Example] '")
     conn.commit()
 
 
@@ -306,6 +321,8 @@ def init_db(db_path: Path, audio_dir: Path) -> None:
     try:
         _migrate_if_needed(conn)
         conn.executescript(SCHEMA_SQL)
+        conn.execute("INSERT OR REPLACE INTO recording_scripts (id, title, text) VALUES (1, ?, ?)", (RECORDING_SCRIPT_TITLE, ELICITATION_SCRIPT))
+        conn.commit()
 
         for v in EXAMPLE_SAMPLE_SETS:
             clip_rows = []
@@ -314,7 +331,7 @@ def init_db(db_path: Path, audio_dir: Path) -> None:
                 wav_path, sha, dur = ensure_sample_wav(
                     audio_dir=audio_dir,
                     voice_id=clip_id,
-                    sample_phrase=v["sample_phrase"],
+                    sample_phrase=ELICITATION_SCRIPT,
                     language_code="eng",
                     base_pitch_hz=v["base_pitch_hz"],
                 )
@@ -324,19 +341,18 @@ def init_db(db_path: Path, audio_dir: Path) -> None:
                 """
                 INSERT OR IGNORE INTO voices (
                     id, sample_id, name, spoken_language, spoken_language_iso639_3, bcp47, bcp47_private_use,
-                    country, country_iso3166, region, pilot_role, ethnic_group, gender, age_group, city, latitude, longitude, description,
-                    sample_phrase, elicitation_script, sample_audio_path, sample_sha256,
+                    country, country_iso3166, region, pilot_role, ethnic_group, gender, age_group, city, latitude, longitude,
+                    sample_audio_path, sample_sha256,
                     sample_duration_seconds, licence_terms, price_per_minute_usdc, sample_price_usdc,
                     base_pitch_hz, consent_status, id_verification_status, approval_status,
                     provenance_json, is_example_data
-                ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 1)
+                ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 1)
                 """,
                 (
                     v["id"], v["sample_id"], v["name"], v["spoken_language"], v["spoken_language_iso639_3"],
                     v["bcp47"], v["bcp47_private_use"], v["country"], v["country_iso3166"], v["region"],
                     v["pilot_role"], v["ethnic_group"],
-                    v["gender"], v["age_group"], v["city"], v["latitude"], v["longitude"], v["description"],
-                    v["sample_phrase"], v["elicitation_script"], preview[4], preview[5], preview[6],
+                    v["gender"], v["age_group"], v["city"], v["latitude"], v["longitude"], preview[4], preview[5], preview[6],
                     v["licence_terms"], v["price_per_minute_usdc"], v["sample_price_usdc"], v["base_pitch_hz"],
                     v["consent_status"], v["id_verification_status"], v["approval_status"],
                     json.dumps(v["provenance"]),

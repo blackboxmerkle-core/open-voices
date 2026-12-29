@@ -17,9 +17,17 @@ Each catalogue entry is a **sample set** (called a "voice" in the API): one ethn
 
 ## Example Data
 
-The prototype seeds 24 clearly labelled example sets (`[Example]` names, `is_example_data: true`) for the pilot countries **Zambia, Zimbabwe, Botswana and Namibia**, plus **Kenya** as the control. Ethnic groups come from the project ethnic-groups table. Only adult age groups are included, matching the pilot (no minors). 22 sets are approved and listed; one pending and one rejected set are seeded to show that unapproved sets stay hidden. Clip audio is placeholder tones, and the sample text is the opening of the English elicitation script "A Map of Voices".
+The prototype seeds 24 example sets (`is_example_data: true`) for the pilot countries **Zambia, Zimbabwe, Botswana and Namibia**, plus **Kenya** as the control. Ethnic groups come from the project ethnic-groups table. Only adult age groups are included, matching the pilot (no minors). 22 sets are approved and listed; one pending and one rejected set are seeded to show that unapproved sets stay hidden. Clip audio is placeholder tones, and every speaker reads the same English elicitation script, "A Map of Voices", which is stored and shown once (`GET /api/v1/recording-script`).
 
-If a database from the earlier generic prototype exists, its old catalogue tables are dropped and recreated on start-up; user accounts are kept. If a database still has the speaker's first-language columns, start-up removes those two columns and keeps everything else.
+If a database from the earlier generic prototype exists, its old catalogue tables are dropped and recreated on start-up; user accounts are kept. If a database still has the retired first-language, description or per-voice script columns, start-up removes them and keeps everything else.
+
+## Catalogue presentation
+
+* Age groups have provisional ranges, pending owner confirmation: child 5–12, teen 13–17, young adult 18–24, adult 25–39, middle age 40–59, old 60+. The API and MCP return `age_range`.
+* Every speaker reads the same script, "A Map of Voices". It is stored once in `recording_scripts`, served at `GET /api/v1/recording-script` and shown once on the page.
+* Voice cards show no description, script or licence text. Licence records are still issued and available through the API and MCP.
+* The interface uses the Open Voices logo colours (ink `#1e1b17`, cream `#f3e9d8`, accent `#e08a5a`) and a local copy of the logo, `app/static/open-voices-logo.svg`.
+
 
 ---
 

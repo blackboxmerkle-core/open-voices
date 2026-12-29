@@ -48,12 +48,10 @@ class VoiceOut(BaseModel):
     ethnic_group: str
     gender: str
     age_group: str
+    age_range: str
     city: str
     latitude: float
     longitude: float
-    description: str
-    sample_phrase: str
-    elicitation_script: str
     sample_duration_seconds: float
     sample_sha256: str
     clips: list[ClipOut]

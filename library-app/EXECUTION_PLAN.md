@@ -23,6 +23,7 @@ The library app must stay standalone and provide: login; filters for ethnic grou
 * Buyout licence records for sample purchases and renders.
 * REST API (`/docs`), MCP server (HTTP and stdio), x402 USDC on Base Sepolia testnet. The web UI does not include an x402 demo; x402 sample purchases are for agents through the API and MCP.
 * 24 example sets for Zambia, Zimbabwe, Botswana, Namibia and Kenya (control), adult age groups only.
+* Provisional age ranges (child 5–12, teen 13–17, young adult 18–24, adult 25–39, middle age 40–59, old 60+), one shared recording script, simplified voice cards and the Open Voices logo colour scheme.
 
 ### Acceptance criteria
 - [x] `uvicorn app.main:app` starts and creates the database and example sets.

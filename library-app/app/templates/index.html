@@ -4,34 +4,50 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>{{ app_title }}</title>
+    <link rel="icon" type="image/svg+xml" href="/static/open-voices-logo.svg">
     <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" integrity="sha256-p4NxAoJBhIIN+hmNHrzRCf9tD/miZyoHS5obTRR9BMY=" crossorigin=""/>
     <link rel="stylesheet" href="/static/styles.css">
     <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js" integrity="sha256-20nQCchB9co0qIjJZRGuk2/Z9VM+kNiyxNV1lvTlZBo=" crossorigin=""></script>
     <style>
         :root {
-            --bg-canvas: #0f141c;
-            --bg-panel: #18202c;
-            --bg-card: #202b3b;
-            --border: #2e3d52;
-            --primary: #3b82f6;
-            --primary-hover: #2563eb;
-            --accent: #10b981;
-            --warning: #f59e0b;
-            --danger: #ef4444;
-            --text-main: #f1f5f9;
-            --text-muted: #94a3b8;
-            --font-stack: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Oxygen, Ubuntu, Cantarell, sans-serif;
+            color-scheme: light;
+            --paper: #f5efe4;
+            --paper-2: #ece3d2;
+            --paper-3: #e4d9c4;
+            --ink: #1e1b17;
+            --ink-soft: #4a433a;
+            --rule: #d3c6b0;
+            --rule-strong: #b3a48b;
+            --terracotta: #9c4522;
+            --terracotta-deep: #7d3518;
+            --ochre: #8a5a12;
+            --forest: #1f3d2f;
+            --forest-2: #2d5542;
+            --forest-tint: #e3e7dc;
+            --bg-canvas: #f3e9d8;
+            --bg-panel: #f5efe4;
+            --bg-card: #ece3d2;
+            --border: #d3c6b0;
+            --primary: #9c4522;
+            --primary-hover: #7d3518;
+            --accent: #e08a5a;
+            --warning: #8a5a12;
+            --danger: #9c4522;
+            --text-main: #1e1b17;
+            --text-muted: #4a433a;
+            --font-stack: "Source Sans 3", sans-serif;
             --radius: 8px;
         }
 
         * { box-sizing: border-box; margin: 0; padding: 0; }
         body { font-family: var(--font-stack); background: var(--bg-canvas); color: var(--text-main); line-height: 1.5; padding-bottom: 60px; }
-        a { color: var(--primary); text-decoration: none; }
+        a { color: var(--terracotta); text-decoration: none; }
         a:hover { text-decoration: underline; }
 
         header.app-header {
-            background: var(--bg-panel);
-            border-bottom: 1px solid var(--border);
+            background: #1e1b17;
+            color: #f3e9d8;
+            border-bottom: 3px solid #e08a5a;
             padding: 12px 24px;
             display: flex;
             align-items: center;
@@ -43,31 +59,33 @@
             z-index: 1000;
         }
         .brand-container { display: flex; align-items: center; gap: 12px; }
-        .brand-title { font-size: 1.25rem; font-weight: 700; color: #fff; }
+        .brand-logo { width: 40px; height: 40px; flex-shrink: 0; border-radius: 8px; }
+        .brand-title { font-size: 1.25rem; font-weight: 700; color: #f3e9d8; }
         .badge {
-            background: rgba(59, 130, 246, 0.2);
-            color: #93c5fd;
-            border: 1px solid rgba(59, 130, 246, 0.3);
+            background: transparent;
+            color: #f3e9d8;
+            border: 1px solid #9c4522;
             padding: 2px 8px;
             border-radius: 999px;
             font-size: 0.75rem;
             font-weight: 600;
         }
         .header-nav { display: flex; align-items: center; gap: 16px; }
-        .header-nav a { font-weight: 500; font-size: 0.9rem; }
-        .auth-bar { display: flex; align-items: center; gap: 8px; font-size: 0.9rem; }
+        .header-nav a { font-weight: 500; font-size: 0.9rem; color: #f3e9d8; }
+        .header-nav a:hover { color: #e08a5a; }
+        .auth-bar { display: flex; align-items: center; gap: 8px; font-size: 0.9rem; color: #f3e9d8; }
         .auth-bar input {
             padding: 6px 10px;
             border-radius: var(--radius);
-            border: 1px solid var(--border);
-            background: var(--bg-card);
-            color: var(--text-main);
+            border: 1px solid var(--rule);
+            background: var(--paper);
+            color: var(--ink);
             font-size: 0.85rem;
         }
 
         .btn {
-            background: var(--primary);
-            color: #fff;
+            background: var(--accent);
+            color: var(--ink);
             border: none;
             padding: 7px 14px;
             border-radius: var(--radius);
@@ -79,13 +97,15 @@
             gap: 6px;
             transition: background 0.15s ease;
         }
-        .btn:hover { background: var(--primary-hover); text-decoration: none; }
-        .btn-secondary { background: var(--bg-card); border: 1px solid var(--border); color: var(--text-main); }
-        .btn-secondary:hover { background: #2b394e; }
+        .btn:hover { background: #d17a4a; text-decoration: none; }
+        .btn-secondary { background: var(--paper-2); border: 1px solid var(--rule); color: var(--ink); }
+        .btn-secondary:hover { background: var(--paper-3); }
         .btn-accent { background: var(--accent); }
-        .btn-accent:hover { background: #059669; }
-        .btn-danger { background: var(--danger); }
-        .btn-danger:hover { background: #dc2626; }
+        .recording-script-text { white-space: pre-line; overflow-wrap: anywhere; max-height: 18rem; overflow-y: auto; margin-top: 12px; padding: 16px; background: #ece3d2; border-left: 4px solid #e08a5a; }
+        #recording-script-section summary { cursor: pointer; font-weight: 600; color: #7d3518; }
+        .btn-accent:hover { background: #d17a4a; }
+        .btn-danger { background: var(--terracotta); color: #fff; }
+        .btn-danger:hover { background: var(--terracotta-deep); }
         .btn-sm { padding: 4px 8px; font-size: 0.75rem; }
 
         .container { max-width: 1280px; margin: 0 auto; padding: 24px; }
@@ -96,12 +116,12 @@
             display: none;
             font-size: 0.9rem;
         }
-        .system-banner.error { background: rgba(239, 68, 68, 0.2); border: 1px solid var(--danger); color: #fca5a5; display: block; }
-        .system-banner.success { background: rgba(16, 185, 129, 0.2); border: 1px solid var(--accent); color: #6ee7b7; display: block; }
+        .system-banner.error { background: #f3e9d8; border: 1px solid var(--terracotta); color: var(--terracotta-deep); display: block; }
+        .system-banner.success { background: #e3e7dc; border: 1px solid var(--forest); color: var(--forest-2); display: block; }
 
         .section-panel {
-            background: var(--bg-panel);
-            border: 1px solid var(--border);
+            background: var(--paper);
+            border: 1px solid var(--rule);
             border-radius: var(--radius);
             padding: 24px;
             margin-bottom: 24px;
@@ -114,17 +134,19 @@
             flex-wrap: wrap;
             gap: 8px;
         }
-        .section-title { font-size: 1.15rem; font-weight: 700; color: #fff; }
-        .section-subtitle { font-size: 0.85rem; color: var(--text-muted); }
+        .section-title { font-size: 1.15rem; font-weight: 700; color: var(--ink); }
+        .section-subtitle { font-size: 0.85rem; color: var(--ink-soft); }
 
         #regions-map {
             width: 100%;
             height: 380px;
             border-radius: var(--radius);
-            border: 1px solid var(--border);
-            background: #111;
+            border: 1px solid var(--ink);
+            background: var(--paper-2);
             z-index: 10;
         }
+        /* Map marker styling */
+        .leaflet-marker-icon { fill: #e08a5a; stroke: #1e1b17; }
 
         .filter-grid {
             display: grid;
@@ -134,16 +156,16 @@
             align-items: end;
         }
         .form-group { display: flex; flex-direction: column; gap: 6px; }
-        .form-group label { font-size: 0.8rem; font-weight: 600; color: var(--text-muted); text-transform: uppercase; letter-spacing: 0.05em; }
+        .form-group label { font-size: 0.8rem; font-weight: 600; color: var(--ink-soft); text-transform: uppercase; letter-spacing: 0.05em; }
         .form-control {
-            background: var(--bg-card);
-            border: 1px solid var(--border);
-            color: var(--text-main);
+            background: var(--paper-2);
+            border: 1px solid var(--rule);
+            color: var(--ink);
             padding: 8px 12px;
             border-radius: var(--radius);
             font-size: 0.9rem;
         }
-        .form-control:focus { outline: none; border-color: var(--primary); }
+        .form-control:focus { outline: none; border-color: var(--terracotta); }
 
         .voice-grid {
             display: grid;
@@ -151,8 +173,8 @@
             gap: 18px;
         }
         .voice-card {
-            background: var(--bg-card);
-            border: 1px solid var(--border);
+            background: var(--paper-2);
+            border: 1px solid var(--rule);
             border-radius: var(--radius);
             padding: 16px;
             display: flex;
@@ -160,24 +182,24 @@
             gap: 12px;
             transition: transform 0.1s ease, border-color 0.15s ease;
         }
-        .voice-card:hover { border-color: #4b5563; }
+        .voice-card:hover { border-color: var(--rule-strong); }
         .voice-header { display: flex; justify-content: space-between; align-items: flex-start; }
-        .voice-title { font-size: 1.05rem; font-weight: 700; color: #fff; }
-        .voice-meta { font-size: 0.8rem; color: var(--text-muted); }
+        .voice-title { font-size: 1.05rem; font-weight: 700; color: var(--ink); }
+        .voice-meta { font-size: 0.8rem; color: var(--ink-soft); }
         .voice-style-pill {
-            background: #2b394e;
+            background: var(--paper-3);
             padding: 2px 8px;
             border-radius: 4px;
             font-size: 0.75rem;
-            color: #cbd5e1;
+            color: var(--ink);
             font-weight: 500;
         }
-        .voice-desc { font-size: 0.85rem; color: #cbd5e1; }
+        .voice-desc { font-size: 0.85rem; color: var(--ink-soft); }
         .voice-phrase {
             font-style: italic;
             font-size: 0.8rem;
-            color: var(--text-muted);
-            background: rgba(0,0,0,0.25);
+            color: var(--ink-soft);
+            background: var(--paper-2);
             padding: 6px 10px;
             border-radius: 4px;
         }
@@ -185,8 +207,8 @@
             display: flex;
             justify-content: space-between;
             font-size: 0.75rem;
-            color: #93c5fd;
-            border-top: 1px dashed var(--border);
+            color: var(--terracotta);
+            border-top: 1px dashed var(--rule);
             padding-top: 8px;
         }
         .voice-actions { display: flex; flex-wrap: wrap; gap: 6px; margin-top: auto; }
@@ -200,12 +222,12 @@
             margin-top: 12px;
         }
         .data-table th, .data-table td {
-            border: 1px solid var(--border);
+            border: 1px solid var(--rule);
             padding: 10px 12px;
             text-align: left;
         }
-        .data-table th { background: var(--bg-card); color: var(--text-muted); font-weight: 600; }
-        .data-table tr:hover { background: rgba(255,255,255,0.02); }
+        .data-table th { background: var(--paper-2); color: var(--ink); font-weight: 600; }
+        .data-table tr:hover { background: var(--paper-3); }
 
         .balance-badge-grid {
             display: flex;
@@ -214,27 +236,27 @@
             margin-bottom: 16px;
         }
         .balance-chip {
-            background: var(--bg-card);
-            border: 1px solid var(--border);
+            background: var(--paper);
+            border: 1px solid var(--rule);
             padding: 8px 14px;
-            border-radius: var(--radius);
+            border-radius: var(--radius-md);
             font-size: 0.85rem;
         }
-        .balance-chip strong { color: var(--accent); }
+        .balance-chip strong { color: #e08a5a; }
 
         .config-card {
-            background: #090d13;
-            border: 1px solid #334155;
-            border-radius: var(--radius);
+            background: var(--ink);
+            border: 1px solid var(--ink-soft);
+            border-radius: var(--radius-md);
             padding: 16px;
-            font-family: monospace;
+            font-family: var(--mono);
             font-size: 0.85rem;
             line-height: 1.6;
             margin-top: 12px;
-            color: #e2e8f0;
+            color: var(--paper);
         }
-        .config-card .key { color: #f472b6; }
-        .config-card .val { color: #38bdf8; }
+        .config-card .key { color: #e08a5a; }
+        .config-card .val { color: var(--paper-3); }
 
         .grid-two {
             display: grid;
@@ -247,9 +269,9 @@
     </style>
 </head>
 <body>
-
     <header class="app-header">
         <div class="brand-container">
+            <img src="/static/open-voices-logo.svg" alt="Open Voices logo" class="brand-logo" width="40" height="40">
             <span class="brand-title">Open Voices Library</span>
             <span class="badge">Standalone Prototype • Example Data</span>
         </div>
@@ -261,7 +283,6 @@
             <span>Checking authentication...</span>
         </div>
     </header>
-
     <div class="container">
         <div id="system-banner" class="system-banner"></div>
 
@@ -275,6 +296,17 @@
                 <button class="btn btn-secondary btn-sm" onclick="fetchRegions()">Reload Regions</button>
             </div>
             <div id="regions-map"></div>
+        </section>
+
+        <section class="section-panel" id="recording-script-section">
+          <div class="section-header"><div>
+            <h2 class="section-title">Shared recording script: {{ recording_script.title }}</h2>
+            <p class="section-subtitle">Every voice records the same English script.</p>
+          </div></div>
+          <details open>
+            <summary>Read the recording script</summary>
+            <div class="recording-script-text">{{ recording_script.text }}</div>
+          </details>
         </section>
 
         <!-- 2. Voice Catalogue Section -->
@@ -303,10 +335,10 @@
                     <label for="search-age">Age</label>
                     <select id="search-age" class="form-control">
                         <option value="">Any</option>
-                        <option value="young-adult">Young adult</option>
-                        <option value="adult">Adult</option>
-                        <option value="middle-age">Middle age</option>
-                        <option value="old">Old</option>
+                        {% set labels = {'child': 'Child', 'teen': 'Teen', 'young-adult': 'Young adult', 'adult': 'Adult', 'middle-age': 'Middle age', 'old': 'Old'} %}
+                        {% for key, range in age_group_ranges.items() %}
+                        <option value="{{ key }}">{{ labels[key] }} ({{ range }})</option>
+                        {% endfor %}
                     </select>
                 </div>
                 <div class="form-group">
@@ -587,8 +619,8 @@
                         if (lat !== undefined && lng !== undefined) {
                             const marker = L.circleMarker([lat, lng], {
                                 radius: 7 + Math.min(reg.set_count || 1, 10),
-                                fillColor: '#3b82f6',
-                                color: '#93c5fd',
+                                fillColor: '#e08a5a',
+                                color: '#1e1b17',
                                 weight: 2,
                                 opacity: 0.9,
                                 fillOpacity: 0.6
@@ -596,7 +628,7 @@
 
                             const groups = Array.isArray(reg.ethnic_groups) ? reg.ethnic_groups.join(', ') : 'N/A';
                             const popupHtml = `
-                                <div style="color: #111; font-size: 0.85rem;">
+                                <div style="color: #1e1b17; font-size: 0.85rem;">
                                     <strong>${escapeHtml(reg.country || '')} (${escapeHtml(reg.country_iso3166 || '')})</strong><br/>
                                     <span>Region: ${escapeHtml(reg.region || 'N/A')}</span><br/>
                                     <span>Pilot role: ${escapeHtml(reg.pilot_role === 'control' ? 'Control country' : 'Pilot country')}</span><br/>
@@ -673,19 +705,17 @@
                             <div class="voice-title">${escapeHtml(v.name)}</div>
                             <div class="voice-meta">English with a ${escapeHtml(v.ethnic_group)} accent • ${escapeHtml(v.country)} (${escapeHtml(v.country_iso3166)})</div>
                         </div>
-                        <span class="voice-style-pill">${escapeHtml(v.gender)}, ${escapeHtml((v.age_group || '').replace('-', ' '))}</span>
+                        <span class="voice-style-pill">${escapeHtml(v.gender)}, ${escapeHtml(v.age_group.replace('-', ' '))} (${escapeHtml(v.age_range)})</span>
                     </div>
-                    <div class="voice-desc">${escapeHtml(v.description || '')}</div>
                     <div class="voice-meta" style="display:block; margin-bottom:6px; overflow-wrap:anywhere;">
                         Tag: <code>${escapeHtml(v.bcp47_private_use)}</code><br/>
                         Sample ID: <code>${escapeHtml(v.sample_id)}</code><br/>
-                        Consent: ${escapeHtml(v.consent_status)} • ID verification: ${escapeHtml(v.id_verification_status)} • Approval: ${escapeHtml(v.approval_status)} • Licence: buyout
+                        Consent: ${escapeHtml(v.consent_status)} • ID verification: ${escapeHtml(v.id_verification_status)} • Approval: ${escapeHtml(v.approval_status)}
                     </div>
                     <div class="voice-meta" style="display:block; margin-bottom:6px; overflow-wrap:anywhere;">Clips:
                         ${(v.clips || []).map(c => (`<a href="${escapeHtml(c.preview_url)}" target="_blank">${escapeHtml(c.clip_length)}</a>`)).join(' · ')}
                         (placeholder audio)
                     </div>
-                    ${v.sample_phrase ? `<div class="voice-phrase">"${escapeHtml(v.sample_phrase)}" <em>(${escapeHtml(v.elicitation_script)})</em></div>` : ''}
                     ${v.preview_url ? `<audio controls src="${escapeHtml(v.preview_url)}" preload="none"></audio>` : ''}
                     <div class="voice-pricing">
                         <span>Sample: <strong>${v.sample_price_usdc !== undefined ? v.sample_price_usdc : '0.01'} USDC</strong></span>
@@ -704,9 +734,8 @@
             const studioSelect = document.getElementById('studio-voice-select');
 
             const options = voices.map(v =>
-                `<option value="${escapeHtml(v.id)}">${escapeHtml(v.ethnic_group)} English, ${escapeHtml(v.country)}, ${escapeHtml(v.gender)}, ${escapeHtml(v.age_group)}</option>`
+                `<option value="${escapeHtml(v.id)}">${escapeHtml(v.ethnic_group)} English, ${escapeHtml(v.country)}, ${escapeHtml(v.gender)}, ${escapeHtml(v.age_group.replace('-', ' '))} (${escapeHtml(v.age_range)})</option>`
             ).join('');
-
             purchaseSelect.innerHTML = '<option value="">Select a voice...</option>' + options;
             studioSelect.innerHTML = '<option value="">Select a voice...</option>' + options;
         }
@@ -901,7 +930,7 @@
                                         <td><code>${escapeHtml(l.id)}</code></td>
                                         <td>${escapeHtml(l.voice_id)}</td>
                                         <td>${escapeHtml(l.licence_type || 'Usage Grant')}</td>
-                                        <td><span style="color: var(--accent);">&#10003; ${escapeHtml(l.status || 'Active')}</span></td>
+                                        <td><span style="color: #7d3518;">&#10003; ${escapeHtml(l.status || 'Active')}</span></td>
                                         <td>${escapeHtml(l.issued_at ? new Date(l.issued_at).toLocaleDateString() : 'N/A')}</td>
                                     </tr>
                                 `).join('')}

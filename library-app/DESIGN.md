@@ -76,9 +76,8 @@ Each row is one sample set, which the API calls a "voice": English spoken with o
 | `pilot_role` | `pilot` or `control` |
 | `ethnic_group` | Ethnic group name as listed in the project ethnic-groups table |
 | `gender` | `female` or `male` |
-| `age_group` | `child`, `teen`, `young-adult`, `adult`, `middle-age` or `old` (seed uses adult groups only) |
+| `age_group` | `child`, `teen`, `young-adult`, `adult`, `middle-age` or `old` (seed uses adult groups only). Provisional ranges: child 5–12, teen 13–17, young adult 18–24, adult 25–39, middle age 40–59, old 60+ |
 | `city`, `latitude`, `longitude` | Locality used in the ID and for the map marker |
-| `sample_phrase`, `elicitation_script` | Opening of the English elicitation script "A Map of Voices" |
 | `consent_status`, `id_verification_status`, `approval_status` | Consent, ID verification and review status |
 | `provenance_json` | Provenance record (example flag, source, ethnic-group source, recording method, consent ID, consent model, jurisdiction, pilot role, review) |
 | `licence_terms` | Buyout licence wording (prototype) |
@@ -86,6 +85,13 @@ Each row is one sample set, which the API calls a "voice": English spoken with o
 | `is_example_data` | `1` for all seed rows |
 
 **Listing rule:** a set is listed, previewable, purchasable and renderable only when `approval_status = 'approved'`, `consent_status = 'recorded'` and `id_verification_status = 'verified'`. Otherwise the API returns 404 and MCP tools report the set as not found or not approved.
+
+### Catalogue presentation
+
+* Age groups have provisional ranges, pending owner confirmation: child 5–12, teen 13–17, young adult 18–24, adult 25–39, middle age 40–59, old 60+. The API and MCP return `age_range`.
+* Every speaker reads the same script, "A Map of Voices". It is stored once in `recording_scripts`, served at `GET /api/v1/recording-script` and shown once on the page.
+* Voice cards show no description, script or licence text. Licence records are still issued and available through the API and MCP.
+* The interface uses the Open Voices logo colours (ink `#1e1b17`, cream `#f3e9d8`, accent `#e08a5a`) and a local copy of the logo, `app/static/open-voices-logo.svg`.
 
 ### Clips (`clips`)
 Each set has three rows: `clip_length` `30s`, `1min` and `3min`, with `target_duration_seconds` 30, 60 and 180. In the prototype each clip is a short placeholder tone WAV; the target length is metadata.
@@ -102,7 +108,7 @@ On start-up, a database created by the earlier prototype (generic example voices
 A database that still stores the speaker's first language has the `first_language` and `first_language_iso639_3` columns dropped on start-up. Its sample sets, clips, minute balances, licences and renders are kept.
 
 ### Example seed data
-24 clearly labelled example sets (`[Example]` names, `is_example_data: true`) for the pilot countries, using real ethnic groups from the project ethnic-groups table. 22 are approved and listed; one is `pending_review` and one is `rejected`, to exercise the listing rule. Adult age groups only.
+24 example sets (`is_example_data: true`) for the pilot countries, using real ethnic groups from the project ethnic-groups table. 22 are approved and listed; one is `pending_review` and one is `rejected`, to exercise the listing rule. Adult age groups only.
 
 | Country | Role | Ethnic groups |
 | :--- | :--- | :--- |
@@ -142,7 +148,7 @@ OpenAPI documentation is at `/docs`.
 | :--- | :--- |
 | System | `GET /health` |
 | Auth | `POST /api/v1/auth/login`, `POST /api/v1/auth/logout`, `GET /api/v1/auth/me` |
-| Catalogue | `GET /api/v1/voices`, `GET /api/v1/voices/{voice_id}`, `GET /api/v1/voices/{voice_id}/preview`, `GET /api/v1/voices/{voice_id}/clips/{clip_length}/preview`, `GET /api/v1/regions` |
+| Catalogue | `GET /api/v1/voices`, `GET /api/v1/voices/{voice_id}`, `GET /api/v1/voices/{voice_id}/preview`, `GET /api/v1/voices/{voice_id}/clips/{clip_length}/preview`, `GET /api/v1/regions`, `GET /api/v1/recording-script` |
 | Minutes | `GET /api/v1/minutes`, `POST /api/v1/voices/{voice_id}/minutes/purchase` |
 | Renders | `POST /api/v1/renders`, `GET /api/v1/renders`, `GET /api/v1/renders/{render_id}/audio` |
 | Samples | `POST /api/v1/voices/{voice_id}/sample/purchase`, `GET /api/v1/voices/{voice_id}/sample` |
