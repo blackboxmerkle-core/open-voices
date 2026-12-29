@@ -1,0 +1,41 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>{{ recording_script.title }} - {{ app_title }}</title>
+    <link rel="icon" type="image/svg+xml" href="/static/open-voices-logo.svg">
+    <link rel="stylesheet" href="/static/styles.css">
+    <style>
+        body { background: #000; color: #fff; font-family: sans-serif; margin: 0; padding: 0; line-height: 1.6; }
+        header { background: #111; border-bottom: 1px solid #333; padding: 12px 24px; display: flex; align-items: center; justify-content: space-between; }
+        .container { max-width: 800px; margin: 40px auto; padding: 24px; background: #111; border: 1px solid #333; border-radius: 8px; }
+        h1 { color: #e08a5a; margin-top: 0; }
+        .script-content { white-space: pre-line; background: #1a1a1a; border: 1px solid #333; padding: 20px; border-radius: 6px; margin: 20px 0; color: #ddd; }
+        a { color: #e08a5a; text-decoration: none; }
+        a:hover { text-decoration: underline; }
+    </style>
+</head>
+<body>
+    <header>
+        <div style="display: flex; align-items: center; gap: 10px;">
+            <a href="/" style="color: #e08a5a; font-weight: bold; display: flex; align-items: center; gap: 8px;">
+                <img src="/static/open-voices-logo.svg" alt="Open Voices logo" width="32" height="32"> {{ app_title }}
+            </a>
+        </div>
+        <nav style="display: flex; gap: 16px;">
+            <a href="/">Catalogue</a>
+            <a href="/docs/library" style="color: #e08a5a; font-weight: bold;">Docs</a>
+        </nav>
+    </header>
+
+    <div class="container">
+        <h1>{{ recording_script.title }}</h1>
+        <div class="script-content">{{ recording_script.text }}</div>
+        <div style="margin-top: 20px; display: flex; justify-content: space-between; align-items: center;">
+            <a href="/docs/library">&larr; Back to Docs</a>
+            <a href="/">Back to Home</a>
+        </div>
+    </div>
+</body>
+</html>

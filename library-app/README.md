@@ -1,15 +1,16 @@
-# Open Voices Library App (Standalone Prototype)
+# Open Voices Library App
 
-The standalone, server-hosted catalogue for **Open Voices**: specific ethnic audio voice samples that license authentic accents from countries and regions. Every sample is **English spoken with the accent of an ethnic group**, not a recording in an African language. Licences are buyouts.
+The standalone, server-hosted catalogue for **Open Voices**: specific ethnic audio voice samples that license authentic accents from countries and regions. Every sample is **English spoken with the accent of an ethnic group**. Licences are buyouts.
 
-Each catalogue entry is a **sample set** (called a "voice" in the API): one ethnic group, gender, age group and country, with three English clips of 30 s, 1 min and 3 min. Only approved, consented and ID-verified sets are listed or sold.
+Each catalogue entry is a **sample set** (called a "voice" in the API): one ethnic group, gender, age group and country, with three English clips of 30 s, 1 min and 3 min. Only approved sets are listed.
 
 * **Login** (prototype email login, session cookie or Bearer token)
+* **Trending dashboard** (usage-based ranking of ethnic groups)
 * **Four filters**, in this order: ethnic group, gender, age and country
-* **Coverage map** (Leaflet + OpenStreetMap) with one marker per country, showing region, pilot role, ethnic groups and approved sets
+* **Coverage map** (Leaflet + OpenStreetMap) with one marker per country
 * **Buy rendering minutes against a voice** (prototype stub checkout, or x402 USDC on Base Sepolia testnet)
-* **Paste an English script and render it** in the selected voice's accent (placeholder audio in the prototype), with minutes deducted and a buyout licence issued
-* **Agent access**: REST API with OpenAPI docs (`/docs`), MCP server (`POST /mcp` and stdio), and x402 USDC on Base Sepolia testnet for buying samples and buyout licences
+* **Paste an English script and render it** in the selected voice's accent, with minutes deducted and a buyout licence issued
+* **Docs**: API, Agent Integration and MCP, including the recording script
 
 > **Roadmap:** multi-speaker **dialogues** are planned and not built. See [`DESIGN.md`](./DESIGN.md) and [`EXECUTION_PLAN.md`](./EXECUTION_PLAN.md).
 
@@ -48,8 +49,22 @@ uvicorn app.main:app --reload --port 8000
 ```
 
 * **Web UI**: http://localhost:8000
-* **OpenAPI / Swagger UI**: http://localhost:8000/docs
+* **Docs**: http://localhost:8000/docs/library
 * **Health check**: http://localhost:8000/health
+
+## Deployment
+
+Target: `https://library.openvoices.blackboxmerkle.xyz` on the shared VPS (`ssh avtf-vps`, user `africavsthefutureops`).
+
+1. DNS A record points to `77.216.191.89`.
+2. Run the app as a systemd service on `127.0.0.1:8765` with `uvicorn`.
+3. The server's reverse proxy is Caddy (root/Docker). Add a site block to the Caddyfile:
+   ```
+   library.openvoices.blackboxmerkle.xyz {
+       reverse_proxy 127.0.0.1:8765
+   }
+   ```
+4. Reload Caddy (requires root/docker access).
 
 ## Running Tests
 

@@ -1,0 +1,75 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Documentation - {{ app_title }}</title>
+    <link rel="stylesheet" href="/static/styles.css">
+</head>
+<body style="background: #000; color: #fff; font-family: sans-serif; margin: 0; padding: 0;">
+    <header style="border-bottom: 1px solid #222; background: #111; padding: 1rem 2rem; display: flex; justify-content: space-between; align-items: center;">
+        <div style="display: flex; align-items: center; gap: 1rem;">
+            <a href="/" style="color: #e08a5a; text-decoration: none; font-weight: bold; font-size: 1.2rem; display: flex; align-items: center; gap: 8px;">
+                <img src="/static/open-voices-logo.svg" alt="Open Voices logo" width="32" height="32"> {{ app_title }}
+            </a>
+        </div>
+        <nav style="display: flex; gap: 1.5rem; align-items: center;">
+            <a href="/" style="color: #fff; text-decoration: none;">Catalogue</a>
+            <a href="/docs/recording-script" style="color: #fff; text-decoration: none;">Recording Script</a>
+            <a href="/docs/library" style="color: #e08a5a; text-decoration: none; font-weight: bold;">Docs</a>
+            <a href="/docs" target="_blank" style="color: #fff; text-decoration: none;">API (Swagger)</a>
+        </nav>
+    </header>
+
+    <main style="max-width: 900px; margin: 2rem auto; padding: 0 1rem; line-height: 1.6;">
+        <h1 style="color: #e08a5a;">Library Documentation & Integration</h1>
+        <p>Welcome to the Open Voices Library documentation. This platform provides verified English voice sample sets indexed by ethnic group, gender, age group, and country.</p>
+
+        <div style="background: #111; border: 1px solid #222; padding: 1rem; border-radius: 6px; margin: 1.5rem 0;">
+            <a href="/docs/recording-script" style="color: #e08a5a; font-weight: bold; text-decoration: none;">View Shared Field Recording Script &rarr;</a>
+        </div>
+
+        <section style="background: #111; border: 1px solid #222; padding: 1.5rem; border-radius: 8px; margin-top: 2rem;">
+            <h2 style="color: #e08a5a; margin-top: 0;">1. API</h2>
+            <p>Our REST API enables programmatic exploration, minute purchases, sample acquisitions, script rendering, licence management, and trending analytics.</p>
+            <ul style="margin-top: 0.5rem;">
+                <li><code>GET /api/v1/voices</code> — Query voices with filters: <code>ethnic_group</code>, <code>gender</code>, <code>age_group</code>, <code>country</code>.</li>
+                <li><code>GET /api/v1/voices/{id}</code> — Retrieve voice details and preview URL.</li>
+                <li><code>POST /api/v1/auth/login</code> — Authenticate session by email.</li>
+                <li><code>POST /api/v1/voices/{id}/minutes/purchase</code> — Purchase rendering minutes.</li>
+                <li><code>POST /api/v1/renders</code> — Synthesize script audio using voice minutes.</li>
+                <li><code>POST /api/v1/voices/{id}/sample/purchase</code> — Purchase full verified sample set.</li>
+                <li><code>GET /api/v1/licences</code> — Inspect acquired usage and buyout licences.</li>
+                <li><code>GET /api/v1/trending</code> — Retrieve usage statistics per ethnic group.</li>
+            </ul>
+            <p style="margin-top: 1rem;">
+                Interactive API Explorer: <a href="/docs" target="_blank" style="color: #e08a5a;">Swagger UI (/docs)</a> | <a href="/openapi.json" target="_blank" style="color: #e08a5a;">OpenAPI JSON</a>
+            </p>
+        </section>
+
+        <section style="background: #111; border: 1px solid #222; padding: 1.5rem; border-radius: 8px; margin-top: 2rem;">
+            <h2 style="color: #e08a5a; margin-top: 0;">2. Agent Integration</h2>
+            <p>Autonomous AI agents can seamlessly interact and transact via the <strong>x402 payment flow</strong> using USDC on Base:</p>
+            <ol style="margin-top: 0.5rem; padding-left: 1.5rem;">
+                <li><strong>Request:</strong> Agent makes an API request to a paid endpoint (e.g. sample buyout).</li>
+                <li><strong>402 Response:</strong> Server returns HTTP 402 with payment requirements (USDC asset address, merchant pay-to address, network, amount).</li>
+                <li><strong>Payment & Retry:</strong> Agent submits USDC transaction on Base and retries the request with the payment proof header.</li>
+                <li><strong>Fulfilment:</strong> Server verifies settlement and issues the dataset buyout licence.</li>
+            </ol>
+        </section>
+
+        <section style="background: #111; border: 1px solid #222; padding: 1.5rem; border-radius: 8px; margin-top: 2rem;">
+            <h2 style="color: #e08a5a; margin-top: 0;">3. Model Context Protocol (MCP)</h2>
+            <p>AI coding assistants and MCP clients can connect to our MCP endpoint hosted at <code>POST /mcp</code> using JSON-RPC.</p>
+            <p>Registered MCP Tools available in <code>app/mcp_server.py</code>:</p>
+            <ul style="margin-top: 0.5rem;">
+                <li><code>search_voices</code> — Filter ethnic voice sample sets.</li>
+                <li><code>list_regions</code> — Retrieve pilot countries and coverage metadata.</li>
+                <li><code>get_voice_sample</code> — Inspect voice details and sample records.</li>
+                <li><code>purchase_voice_licence</code> — Procure voice usage or buyout licences.</li>
+                <li><code>verify_licence</code> — Cryptographically check licence authenticity.</li>
+            </ul>
+        </section>
+    </main>
+</body>
+</html>

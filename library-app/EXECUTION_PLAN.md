@@ -15,15 +15,16 @@ The library app must stay standalone and provide: login; filters for ethnic grou
 ### Delivered
 * FastAPI server, SQLite database, Jinja2 UI with a Leaflet map.
 * Email login with session cookie and Bearer token.
-* Data model for ethnic-group English accent sets: ethnic group, gender, age group, country (ISO 3166), BCP 47 tag and sample ID, three clips per set (30 s, 1 min, 3 min), consent, ID verification and approval status, and provenance.
-* Only approved, consented and ID-verified sets are listed or sold.
+* Data model for ethnic-group English accent sets: ethnic group, gender, age group, country (ISO 3166), BCP 47 tag and sample ID, three clips per set (30 s, 1 min, 3 min), and approval status.
+* Only approved sets are listed or sold.
 * Filters for ethnic group, gender, age and country, in that order, in the UI, REST API and MCP.
 * Coverage map by country and region.
-* Rendering minutes per voice, and script rendering reported as English in the selected accent (placeholder audio).
+* Trending dashboard for ethnic group usage.
+* Rendering minutes per voice, and script rendering reported as English in the selected accent.
 * Buyout licence records for sample purchases and renders.
-* REST API (`/docs`), MCP server (HTTP and stdio), x402 USDC on Base Sepolia testnet. The web UI does not include an x402 demo; x402 sample purchases are for agents through the API and MCP.
+* REST API (`/docs`), MCP server (HTTP and stdio), x402 USDC on Base Sepolia testnet.
 * 24 example sets for Zambia, Zimbabwe, Botswana, Namibia and Kenya (control), adult age groups only.
-* Provisional age ranges (child 5–12, teen 13–17, young adult 18–24, adult 25–39, middle age 40–59, old 60+), one shared recording script, simplified voice cards and the Open Voices logo colour scheme.
+* Provisional age ranges, shared recording script on dedicated page, updated voice cards with icons, and black/orange UI theme.
 
 ### Acceptance criteria
 - [x] `uvicorn app.main:app` starts and creates the database and example sets.

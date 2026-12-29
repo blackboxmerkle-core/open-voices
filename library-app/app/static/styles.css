@@ -1,46 +1,20 @@
 :root {
-  --bg-canvas: #f3e9d8;
-  --bg-surface: #f5efe4;
-  --bg-surface-alt: #ece3d2;
-  --bg-header: #1e1b17;
-  --bg-header-alt: #1e1b17;
+  --paper: #000;
+  --paper-2: #111;
+  --paper-3: #1a1a1a;
+  --ink: #fff;
+  --ink-soft: #ccc;
+  --rule: #333;
+  --accent: #e08a5a;
   
-  --text-main: #1e1b17;
-  --text-muted: #4a433a;
-  --text-header: #f3e9d8;
-  --text-header-muted: #d3c6b0;
-  
-  --accent-primary: #e08a5a;
-  --accent-primary-hover: #9c4522;
-  --accent-secondary: #1f3d2f;
-  --accent-secondary-hover: #2d5542;
-  
-  --border-light: #d3c6b0;
-  --border-dark: #1e1b17;
-  --border-focus: #e08a5a;
-  
-  --status-info-bg: #e4d9c4;
-  --status-info-border: #d3c6b0;
-  --status-info-text: #1e1b17;
-  
-  --status-success-bg: #e3e7dc;
-  --status-success-border: #d3c6b0;
-  --status-success-text: #1f3d2f;
-  
-  --status-error-bg: #f3e9d8;
-  --status-error-border: #e08a5a;
-  --status-error-text: #9c4522;
-
   --font-sans: "Source Sans 3", sans-serif;
   --font-mono: "IBM Plex Mono", monospace;
   
   --radius-sm: 4px;
   --radius-md: 6px;
   --radius-lg: 10px;
-  --radius-pill: 9999px;
   
-  --shadow-sm: 0 1px 2px rgba(30, 27, 23, 0.05);
-  --shadow-md: 0 4px 12px rgba(30, 27, 23, 0.08);
+  --shadow-md: 0 4px 12px rgba(0, 0, 0, 0.5);
 }
 
 *, *::before, *::after {
@@ -50,11 +24,10 @@
 }
 
 body {
-  font-family: var(--sans);
+  font-family: var(--font-sans);
   background-color: var(--paper);
   color: var(--ink);
   line-height: 1.5;
-  -webkit-font-smoothing: antialiased;
 }
 
 /* ==========================================================================
@@ -62,9 +35,8 @@ body {
    ========================================================================== */
 
 .app-header {
-  background-color: var(--ink);
-  color: var(--paper);
-  border-bottom: 1px solid var(--ink);
+  background-color: var(--paper-2);
+  border-bottom: 1px solid var(--rule);
   padding: 0.875rem 1.5rem;
   display: flex;
   align-items: center;
@@ -82,20 +54,8 @@ body {
 .brand-title {
   font-size: 1.125rem;
   font-weight: 700;
-  letter-spacing: -0.01em;
-  color: var(--paper);
-  text-decoration: none;
-}
-
-.badge-prototype {
-  font-size: 0.6875rem;
-  text-transform: uppercase;
-  letter-spacing: 0.05em;
-  font-weight: 700;
-  background-color: var(--accent);
   color: var(--ink);
-  padding: 0.2rem 0.5rem;
-  border-radius: 999px;
+  text-decoration: none;
 }
 
 .auth-form {
@@ -105,9 +65,9 @@ body {
 }
 
 .auth-form input[type="email"] {
-  background-color: var(--ink-soft);
-  color: var(--paper);
-  border: 1px solid var(--rule-strong);
+  background-color: var(--paper-3);
+  color: var(--ink);
+  border: 1px solid var(--rule);
   border-radius: 4px;
   padding: 0.4rem 0.65rem;
   font-size: 0.8125rem;
@@ -115,7 +75,7 @@ body {
 }
 
 .auth-form input[type="email"]::placeholder {
-  color: var(--rule);
+  color: var(--ink-soft);
 }
 
 .auth-form input[type="email"]:focus {
@@ -125,23 +85,22 @@ body {
 
 .btn-header {
   background-color: transparent;
-  color: var(--paper);
-  border: 1px solid var(--paper);
+  color: var(--ink);
+  border: 1px solid var(--rule);
   border-radius: 4px;
   padding: 0.4rem 0.75rem;
   font-size: 0.8125rem;
   font-weight: 600;
   cursor: pointer;
-  transition: background-color 0.15s ease, border-color 0.15s ease;
 }
 .btn-header:hover {
-  background-color: var(--ink-soft);
-  border-color: var(--paper);
+  background-color: var(--paper-3);
+  border-color: var(--accent);
 }
 
 .user-status {
   font-size: 0.8125rem;
-  color: var(--paper);
+  color: var(--ink);
   display: flex;
   align-items: center;
   gap: 0.5rem;
@@ -287,6 +246,21 @@ body {
   font-weight: 700;
   font-size: 0.9375rem;
   color: var(--ink);
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+}
+
+.voice-title-icon {
+  width: 16px;
+  height: 16px;
+  fill: var(--ink-soft);
+}
+
+.voice-title-flag {
+  width: 20px;
+  height: 14px;
+  border-radius: 2px;
 }
 
 .badges-container {
@@ -297,7 +271,7 @@ body {
 
 .badge-lang {
   background-color: var(--paper-3);
-  color: var(--terracotta);
+  color: var(--accent);
   font-weight: 600;
   font-size: 0.6875rem;
   padding: 0.15rem 0.45rem;
@@ -506,15 +480,29 @@ body {
 }
 
 .agent-panel pre {
-  background-color: var(--ink);
-  color: #f3e9d8;
-  font-family: var(--mono);
+  background-color: #000;
+  color: var(--ink);
+  font-family: var(--font-mono);
   font-size: 0.75rem;
   padding: 0.75rem;
   border-radius: var(--radius-sm);
   overflow-x: auto;
   line-height: 1.4;
+  border: 1px solid var(--rule);
 }
+
+.trending-list {
+  list-style: none;
+  padding: 0;
+}
+.trending-item {
+  display: flex;
+  justify-content: space-between;
+  padding: 0.5rem 0;
+  border-bottom: 1px solid var(--rule);
+  font-size: 0.875rem;
+}
+.trending-item:last-child { border: none; }
 
 /* ==========================================================================
    Notification Toasts & Banners

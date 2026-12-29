@@ -82,6 +82,43 @@ def _voice_to_out(v: dict[str, Any], conn) -> VoiceOut:
         preview_url=f"/api/v1/voices/{v['id']}/preview",
     )
 
+
+def get_trending_data(conn):
+    # Aggregate usage per ethnic group
+    rows = conn.execute(
+        """
+        SELECT v.ethnic_group,
+               SUM(usage.renders) as renders,
+               SUM(usage.minute_purchases) as minute_purchases,
+               SUM(usage.sample_purchases) as sample_purchases
+        FROM voices v
+        LEFT JOIN (
+            SELECT voice_id, COUNT(*) as renders, 0 as minute_purchases, 0 as sample_purchases FROM renders GROUP BY voice_id
+            UNION ALL
+            SELECT CAST(SUBSTR(resource_id, INSTR(resource_id, ':') + 1) AS TEXT) as voice_id, 0, COUNT(*), 0 FROM x402_payments WHERE resource_type = 'rendering_minutes' GROUP BY voice_id
+            UNION ALL
+            SELECT voice_id, 0, 0, COUNT(*) FROM licences WHERE licence_type = 'sample' GROUP BY voice_id
+        ) usage ON v.id = usage.voice_id
+        GROUP BY v.ethnic_group
+        """
+    ).fetchall()
+
+    results = []
+    for row in rows:
+        renders = row["renders"] or 0
+        minute_purchases = row["minute_purchases"] or 0
+        sample_purchases = row["sample_purchases"] or 0
+        total = renders + minute_purchases + sample_purchases
+        if total > 0:
+            results.append({
+                "ethnic_group": row["ethnic_group"],
+                "uses": total,
+                "renders": renders,
+                "minute_purchases": minute_purchases,
+                "sample_purchases": sample_purchases
+            })
+    return sorted(results, key=lambda x: x["uses"], reverse=True)
+
 def create_app() -> FastAPI:
     @asynccontextmanager
     async def lifespan(_app: FastAPI):
@@ -129,7 +166,38 @@ def create_app() -> FastAPI:
     def api_recording_script(conn=Depends(get_db)):
         return get_recording_script(conn)
 
+    @app.get("/api/v1/trending", tags=["catalogue"])
+    def api_trending(conn=Depends(get_db)):
+        return get_trending_data(conn)
+
     # ── Web UI ──────────────────────────────────────────────────────────
+    @app.get("/docs/library", response_class=HTMLResponse, include_in_schema=False)
+    def docs_library(request: Request):
+        settings = get_settings()
+        return templates.TemplateResponse(
+            request=request,
+            name="docs.html",
+            context={
+                "app_title": settings.app_title,
+                "x402_network": settings.x402_network,
+                "x402_network_name": settings.x402_network_name,
+                "x402_usdc_asset": settings.x402_usdc_asset,
+                "x402_pay_to": settings.x402_pay_to,
+            },
+        )
+
+    @app.get("/docs/recording-script", response_class=HTMLResponse, include_in_schema=False)
+    def docs_recording_script(request: Request, conn=Depends(get_db)):
+        settings = get_settings()
+        return templates.TemplateResponse(
+            request=request,
+            name="recording_script.html",
+            context={
+                "app_title": settings.app_title,
+                "recording_script": get_recording_script(conn),
+            },
+        )
+
     @app.get("/", response_class=HTMLResponse, include_in_schema=False)
     def index(request: Request, conn=Depends(get_db)):
         settings = get_settings()
@@ -143,7 +211,7 @@ def create_app() -> FastAPI:
                 "x402_usdc_asset": settings.x402_usdc_asset,
                 "x402_pay_to": settings.x402_pay_to,
                 "renderer_backend": settings.renderer_backend,
-                "recording_script": get_recording_script(conn),
+                "trending": get_trending_data(conn),
                 "age_group_ranges": AGE_GROUP_RANGES,
             },
         )

@@ -10,262 +10,26 @@
     <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js" integrity="sha256-20nQCchB9co0qIjJZRGuk2/Z9VM+kNiyxNV1lvTlZBo=" crossorigin=""></script>
     <style>
         :root {
-            color-scheme: light;
-            --paper: #f5efe4;
-            --paper-2: #ece3d2;
-            --paper-3: #e4d9c4;
-            --ink: #1e1b17;
-            --ink-soft: #4a433a;
-            --rule: #d3c6b0;
-            --rule-strong: #b3a48b;
-            --terracotta: #9c4522;
-            --terracotta-deep: #7d3518;
-            --ochre: #8a5a12;
-            --forest: #1f3d2f;
-            --forest-2: #2d5542;
-            --forest-tint: #e3e7dc;
-            --bg-canvas: #f3e9d8;
-            --bg-panel: #f5efe4;
-            --bg-card: #ece3d2;
-            --border: #d3c6b0;
-            --primary: #9c4522;
-            --primary-hover: #7d3518;
+            --bg-canvas: #000;
+            --bg-panel: #111;
+            --ink: #fff;
+            --ink-soft: #ccc;
+            --rule: #333;
             --accent: #e08a5a;
-            --warning: #8a5a12;
-            --danger: #9c4522;
-            --text-main: #1e1b17;
-            --text-muted: #4a433a;
-            --font-stack: "Source Sans 3", sans-serif;
-            --radius: 8px;
+            --font-stack: sans-serif;
         }
-
         * { box-sizing: border-box; margin: 0; padding: 0; }
-        body { font-family: var(--font-stack); background: var(--bg-canvas); color: var(--text-main); line-height: 1.5; padding-bottom: 60px; }
-        a { color: var(--terracotta); text-decoration: none; }
-        a:hover { text-decoration: underline; }
-
-        header.app-header {
-            background: #1e1b17;
-            color: #f3e9d8;
-            border-bottom: 3px solid #e08a5a;
-            padding: 12px 24px;
-            display: flex;
-            align-items: center;
-            justify-content: space-between;
-            flex-wrap: wrap;
-            gap: 16px;
-            position: sticky;
-            top: 0;
-            z-index: 1000;
-        }
-        .brand-container { display: flex; align-items: center; gap: 12px; }
-        .brand-logo { width: 40px; height: 40px; flex-shrink: 0; border-radius: 8px; }
-        .brand-title { font-size: 1.25rem; font-weight: 700; color: #f3e9d8; }
-        .badge {
-            background: transparent;
-            color: #f3e9d8;
-            border: 1px solid #9c4522;
-            padding: 2px 8px;
-            border-radius: 999px;
-            font-size: 0.75rem;
-            font-weight: 600;
-        }
-        .header-nav { display: flex; align-items: center; gap: 16px; }
-        .header-nav a { font-weight: 500; font-size: 0.9rem; color: #f3e9d8; }
-        .header-nav a:hover { color: #e08a5a; }
-        .auth-bar { display: flex; align-items: center; gap: 8px; font-size: 0.9rem; color: #f3e9d8; }
-        .auth-bar input {
-            padding: 6px 10px;
-            border-radius: var(--radius);
-            border: 1px solid var(--rule);
-            background: var(--paper);
-            color: var(--ink);
-            font-size: 0.85rem;
-        }
-
-        .btn {
-            background: var(--accent);
-            color: var(--ink);
-            border: none;
-            padding: 7px 14px;
-            border-radius: var(--radius);
-            cursor: pointer;
-            font-size: 0.85rem;
-            font-weight: 600;
-            display: inline-flex;
-            align-items: center;
-            gap: 6px;
-            transition: background 0.15s ease;
-        }
-        .btn:hover { background: #d17a4a; text-decoration: none; }
-        .btn-secondary { background: var(--paper-2); border: 1px solid var(--rule); color: var(--ink); }
-        .btn-secondary:hover { background: var(--paper-3); }
-        .btn-accent { background: var(--accent); }
-        .recording-script-text { white-space: pre-line; overflow-wrap: anywhere; max-height: 18rem; overflow-y: auto; margin-top: 12px; padding: 16px; background: #ece3d2; border-left: 4px solid #e08a5a; }
-        #recording-script-section summary { cursor: pointer; font-weight: 600; color: #7d3518; }
-        .btn-accent:hover { background: #d17a4a; }
-        .btn-danger { background: var(--terracotta); color: #fff; }
-        .btn-danger:hover { background: var(--terracotta-deep); }
-        .btn-sm { padding: 4px 8px; font-size: 0.75rem; }
-
-        .container { max-width: 1280px; margin: 0 auto; padding: 24px; }
-        .system-banner {
-            padding: 12px 16px;
-            border-radius: var(--radius);
-            margin-bottom: 24px;
-            display: none;
-            font-size: 0.9rem;
-        }
-        .system-banner.error { background: #f3e9d8; border: 1px solid var(--terracotta); color: var(--terracotta-deep); display: block; }
-        .system-banner.success { background: #e3e7dc; border: 1px solid var(--forest); color: var(--forest-2); display: block; }
-
-        .section-panel {
-            background: var(--paper);
-            border: 1px solid var(--rule);
-            border-radius: var(--radius);
-            padding: 24px;
-            margin-bottom: 24px;
-        }
-        .section-header {
-            display: flex;
-            justify-content: space-between;
-            align-items: flex-start;
-            margin-bottom: 16px;
-            flex-wrap: wrap;
-            gap: 8px;
-        }
-        .section-title { font-size: 1.15rem; font-weight: 700; color: var(--ink); }
-        .section-subtitle { font-size: 0.85rem; color: var(--ink-soft); }
-
-        #regions-map {
-            width: 100%;
-            height: 380px;
-            border-radius: var(--radius);
-            border: 1px solid var(--ink);
-            background: var(--paper-2);
-            z-index: 10;
-        }
-        /* Map marker styling */
-        .leaflet-marker-icon { fill: #e08a5a; stroke: #1e1b17; }
-
-        .filter-grid {
-            display: grid;
-            grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
-            gap: 12px;
-            margin-bottom: 20px;
-            align-items: end;
-        }
-        .form-group { display: flex; flex-direction: column; gap: 6px; }
-        .form-group label { font-size: 0.8rem; font-weight: 600; color: var(--ink-soft); text-transform: uppercase; letter-spacing: 0.05em; }
-        .form-control {
-            background: var(--paper-2);
-            border: 1px solid var(--rule);
-            color: var(--ink);
-            padding: 8px 12px;
-            border-radius: var(--radius);
-            font-size: 0.9rem;
-        }
-        .form-control:focus { outline: none; border-color: var(--terracotta); }
-
-        .voice-grid {
-            display: grid;
-            grid-template-columns: repeat(auto-fill, minmax(320px, 1fr));
-            gap: 18px;
-        }
-        .voice-card {
-            background: var(--paper-2);
-            border: 1px solid var(--rule);
-            border-radius: var(--radius);
-            padding: 16px;
-            display: flex;
-            flex-direction: column;
-            gap: 12px;
-            transition: transform 0.1s ease, border-color 0.15s ease;
-        }
-        .voice-card:hover { border-color: var(--rule-strong); }
-        .voice-header { display: flex; justify-content: space-between; align-items: flex-start; }
-        .voice-title { font-size: 1.05rem; font-weight: 700; color: var(--ink); }
-        .voice-meta { font-size: 0.8rem; color: var(--ink-soft); }
-        .voice-style-pill {
-            background: var(--paper-3);
-            padding: 2px 8px;
-            border-radius: 4px;
-            font-size: 0.75rem;
-            color: var(--ink);
-            font-weight: 500;
-        }
-        .voice-desc { font-size: 0.85rem; color: var(--ink-soft); }
-        .voice-phrase {
-            font-style: italic;
-            font-size: 0.8rem;
-            color: var(--ink-soft);
-            background: var(--paper-2);
-            padding: 6px 10px;
-            border-radius: 4px;
-        }
-        .voice-pricing {
-            display: flex;
-            justify-content: space-between;
-            font-size: 0.75rem;
-            color: var(--terracotta);
-            border-top: 1px dashed var(--rule);
-            padding-top: 8px;
-        }
-        .voice-actions { display: flex; flex-wrap: wrap; gap: 6px; margin-top: auto; }
-        audio { width: 100%; height: 32px; border-radius: 4px; }
-
-
-        .data-table {
-            width: 100%;
-            border-collapse: collapse;
-            font-size: 0.85rem;
-            margin-top: 12px;
-        }
-        .data-table th, .data-table td {
-            border: 1px solid var(--rule);
-            padding: 10px 12px;
-            text-align: left;
-        }
-        .data-table th { background: var(--paper-2); color: var(--ink); font-weight: 600; }
-        .data-table tr:hover { background: var(--paper-3); }
-
-        .balance-badge-grid {
-            display: flex;
-            gap: 12px;
-            flex-wrap: wrap;
-            margin-bottom: 16px;
-        }
-        .balance-chip {
-            background: var(--paper);
-            border: 1px solid var(--rule);
-            padding: 8px 14px;
-            border-radius: var(--radius-md);
-            font-size: 0.85rem;
-        }
-        .balance-chip strong { color: #e08a5a; }
-
-        .config-card {
-            background: var(--ink);
-            border: 1px solid var(--ink-soft);
-            border-radius: var(--radius-md);
-            padding: 16px;
-            font-family: var(--mono);
-            font-size: 0.85rem;
-            line-height: 1.6;
-            margin-top: 12px;
-            color: var(--paper);
-        }
-        .config-card .key { color: #e08a5a; }
-        .config-card .val { color: var(--paper-3); }
-
-        .grid-two {
-            display: grid;
-            grid-template-columns: 1fr;
-            gap: 24px;
-        }
-        @media(min-width: 900px) {
-            .grid-two { grid-template-columns: 1fr 1fr; }
-        }
+        body { font-family: var(--font-stack); background: var(--bg-canvas); color: var(--ink); line-height: 1.5; padding-bottom: 60px; }
+        a { color: var(--accent); text-decoration: none; }
+        header.app-header { background: #111; border-bottom: 1px solid var(--rule); padding: 12px 24px; display: flex; align-items: center; justify-content: space-between; }
+        .brand-title { font-weight: 700; color: #fff; }
+        .header-nav a { color: #fff; margin-left: 16px; }
+        .btn { background: var(--accent); color: #000; border: none; padding: 7px 14px; border-radius: 4px; cursor: pointer; font-weight: 600; }
+        .section-panel { background: var(--bg-panel); border: 1px solid var(--rule); padding: 24px; margin-bottom: 24px; }
+        .voice-card { background: #1a1a1a; border: 1px solid var(--rule); padding: 16px; }
+        .form-control { background: #000; border: 1px solid var(--rule); color: #fff; padding: 8px; }
+        .data-table th { background: #222; }
+        .data-table td { border: 1px solid var(--rule); }
     </style>
 </head>
 <body>
@@ -273,11 +37,9 @@
         <div class="brand-container">
             <img src="/static/open-voices-logo.svg" alt="Open Voices logo" class="brand-logo" width="40" height="40">
             <span class="brand-title">Open Voices Library</span>
-            <span class="badge">Standalone Prototype • Example Data</span>
         </div>
         <div class="header-nav">
-            <a href="/docs" target="_blank">OpenAPI Docs (/docs)</a>
-            <a href="#agent-access">Agent & x402 Specs</a>
+            <a href="/docs/library">Docs</a>
         </div>
         <div id="auth-container" class="auth-bar">
             <span>Checking authentication...</span>
@@ -298,15 +60,43 @@
             <div id="regions-map"></div>
         </section>
 
-        <section class="section-panel" id="recording-script-section">
-          <div class="section-header"><div>
-            <h2 class="section-title">Shared recording script: {{ recording_script.title }}</h2>
-            <p class="section-subtitle">Every voice records the same English script.</p>
-          </div></div>
-          <details open>
-            <summary>Read the recording script</summary>
-            <div class="recording-script-text">{{ recording_script.text }}</div>
-          </details>
+        <section class="section-panel">
+            <div class="section-header">
+                <div>
+                    <h2 class="section-title">Trending Ethnic Groups</h2>
+                    <p class="section-subtitle">Ranked usage across renders, minute purchases and sample purchases</p>
+                </div>
+            </div>
+            {% if trending %}
+            <div style="overflow-x: auto;">
+                <table class="data-table">
+                    <thead>
+                        <tr>
+                            <th>Rank</th>
+                            <th>Ethnic Group</th>
+                            <th>Total Uses</th>
+                            <th>Renders</th>
+                            <th>Minute Purchases</th>
+                            <th>Sample Purchases</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        {% for t in trending %}
+                        <tr>
+                            <td><strong>#{{ loop.index }}</strong></td>
+                            <td><strong>{{ t.ethnic_group }}</strong></td>
+                            <td>{{ t.uses }}</td>
+                            <td>{{ t.renders_count | default(0) }}</td>
+                            <td>{{ t.minute_purchases_count | default(0) }}</td>
+                            <td>{{ t.sample_purchases_count | default(0) }}</td>
+                        </tr>
+                        {% endfor %}
+                    </tbody>
+                </table>
+            </div>
+            {% else %}
+            <p style="color: var(--text-muted); font-size: 0.85rem;">No usage yet</p>
+            {% endif %}
         </section>
 
         <!-- 2. Voice Catalogue Section -->
@@ -314,7 +104,6 @@
             <div class="section-header">
                 <div>
                     <h2 class="section-title">Ethnic-Group English Accent Catalogue</h2>
-                    <p class="section-subtitle">Each entry is a set of English clips (30 s, 1 min, 3 min) spoken with one ethnic group's accent. Filter by ethnic group, gender, age and country. Only approved, consented and ID-verified sets are shown.</p>
                 </div>
             </div>
 
@@ -698,35 +487,38 @@
                 return;
             }
 
-            container.innerHTML = voices.map(v => `
+            container.innerHTML = voices.map(v => {
+                    const ageMap = {'child': 'child', 'teen': 'child', 'young-adult': 'adult', 'adult': 'adult', 'middle-age': 'adult', 'old': 'aged'};
+                    const catAge = ageMap[v.age_group] || 'adult';
+                    const genderLabel = v.gender.toLowerCase() === 'female' ? 'Female' : 'Male';
+                    const ageLabel = catAge === 'child' ? 'Child' : (catAge === 'aged' ? 'Aged' : 'Adult');
+
+                    const maleSvg = '<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><circle cx="10" cy="14" r="5"/><path d="M19 5l-5.4 5.4"/><path d="M15 5h4v4"/></svg>';
+                    const femaleSvg = '<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="9" r="5"/><path d="M12 14v7"/><path d="M9 18h6"/></svg>';
+                    const genderSvg = v.gender.toLowerCase() === 'female' ? femaleSvg : maleSvg;
+
+                    const childSvg = '<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="8" r="4"/><path d="M6 21v-2a4 4 0 0 1 4-4h4a4 4 0 0 1 4 4v2"/></svg>';
+                    const adultSvg = '<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="7" r="4"/><path d="M5.5 21v-2a6.5 6.5 0 0 1 13 0v2"/></svg>';
+                    const agedSvg = '<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="8" r="4"/><path d="M12 12v2"/><path d="M5.5 21v-2a6.5 6.5 0 0 1 13 0v2"/><path d="M9 18h6"/></svg>';
+                    const ageSvg = catAge === 'child' ? childSvg : (catAge === 'aged' ? agedSvg : adultSvg);
+
+                    return `
                 <div class="voice-card">
                     <div class="voice-header">
-                        <div>
-                            <div class="voice-title">${escapeHtml(v.name)}</div>
-                            <div class="voice-meta">English with a ${escapeHtml(v.ethnic_group)} accent • ${escapeHtml(v.country)} (${escapeHtml(v.country_iso3166)})</div>
+                        <div class="voice-title">${escapeHtml(v.ethnic_group)} English 
+                            <span title="${genderLabel}" aria-label="${genderLabel}" style="display:inline-flex; align-items:center; vertical-align:middle; margin-left:4px;">${genderSvg}</span>
+                            <span title="${ageLabel}" aria-label="${ageLabel}" style="display:inline-flex; align-items:center; vertical-align:middle; margin-left:4px;">${ageSvg}</span>
+                            <img src="https://flagcdn.com/${escapeHtml(v.country_iso3166.toLowerCase())}.svg" width="20" title="${escapeHtml(v.country)}" aria-label="${escapeHtml(v.country)}" style="vertical-align:middle; margin-left:4px;">
                         </div>
-                        <span class="voice-style-pill">${escapeHtml(v.gender)}, ${escapeHtml(v.age_group.replace('-', ' '))} (${escapeHtml(v.age_range)})</span>
                     </div>
-                    <div class="voice-meta" style="display:block; margin-bottom:6px; overflow-wrap:anywhere;">
-                        Tag: <code>${escapeHtml(v.bcp47_private_use)}</code><br/>
-                        Sample ID: <code>${escapeHtml(v.sample_id)}</code><br/>
-                        Consent: ${escapeHtml(v.consent_status)} • ID verification: ${escapeHtml(v.id_verification_status)} • Approval: ${escapeHtml(v.approval_status)}
-                    </div>
-                    <div class="voice-meta" style="display:block; margin-bottom:6px; overflow-wrap:anywhere;">Clips:
-                        ${(v.clips || []).map(c => (`<a href="${escapeHtml(c.preview_url)}" target="_blank">${escapeHtml(c.clip_length)}</a>`)).join(' · ')}
-                        (placeholder audio)
-                    </div>
+                    <div class="voice-meta">${escapeHtml(v.age_range)}</div>
                     ${v.preview_url ? `<audio controls src="${escapeHtml(v.preview_url)}" preload="none"></audio>` : ''}
-                    <div class="voice-pricing">
-                        <span>Sample: <strong>${v.sample_price_usdc !== undefined ? v.sample_price_usdc : '0.01'} USDC</strong></span>
-                        <span>Rate: <strong>${v.price_per_minute_usdc !== undefined ? v.price_per_minute_usdc : '0.05'} USDC/min</strong></span>
-                    </div>
                     <div class="voice-actions">
                         <button class="btn btn-secondary btn-sm" onclick="selectForPurchase('${escapeHtml(v.id)}')">Buy Minutes</button>
                         <button class="btn btn-secondary btn-sm" onclick="selectForStudio('${escapeHtml(v.id)}')">Use in Studio</button>
                     </div>
                 </div>
-            `).join('');
+            `}).join('');
         }
 
         function populateVoiceDropdowns(voices) {

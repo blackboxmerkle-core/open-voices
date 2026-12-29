@@ -41,8 +41,11 @@ def test_health_and_homepage(client):
     home = client.get("/")
     assert home.status_code == 200
     assert "Open Voices" in home.text
-    assert "ethnic-group" in home.text.lower()
-    assert "first language" not in home.text.lower()
+    assert "Trending" in home.text
+    assert "Standalone Prototype" not in home.text
+    assert "Consent:" not in home.text
+    assert "recording-script" not in home.text
+    assert "/docs/library" in home.text
     for removed in ("Test x402", "test402Challenge", "x402-inspector", "Payment Challenge Inspector"):
         assert removed not in home.text
 
@@ -69,8 +72,12 @@ def test_catalogue_is_english_ethnic_accent_sets_for_pilot_countries(client):
         assert "royalt" not in json.dumps(v).lower()
         assert [c["clip_length"] for c in v["clips"]] == ["30s", "1min", "3min"]
         assert [c["target_duration_seconds"] for c in v["clips"]] == [30.0, 60.0, 180.0]
-    script = client.get("/api/v1/recording-script").json()
-    assert script["title"] == "A Map of Voices" and script["text"]
+    
+    assert client.get("/docs/library").status_code == 200
+    script_page = client.get("/docs/recording-script")
+    assert script_page.status_code == 200
+    assert "A Map of Voices" in script_page.text
+    
     # Both genders are represented in every pilot country
     for country in PILOT:
         genders = {v["gender"] for v in voices if v["country"] == country}
@@ -157,6 +164,25 @@ def test_only_approved_sets_are_listed_or_sold(client, tmp_path):
                   "params": {"name": "get_voice_sample", "arguments": {"voice_id": voice_id}}},
         ).json()
         assert mcp["result"]["isError"] is True
+
+
+def test_trending_dashboard(client):
+    assert client.get("/api/v1/trending").json() == []
+    
+    login = client.post("/api/v1/auth/login", json={"email": "user@example.org"})
+    token = login.json()["session_token"]
+    voice = _first_voice(client, ethnic_group="Bemba")
+    
+    client.post(f"/api/v1/voices/{voice['id']}/minutes/purchase", json={"minutes": 1.0})
+    client.post(
+        "/api/v1/renders",
+        headers={"Authorization": f"Bearer {token}"},
+        json={"voice_id": voice['id'], "script_text": "test"},
+    )
+    
+    trending = client.get("/api/v1/trending").json()
+    assert len(trending) > 0
+    assert trending[0]["ethnic_group"] == "Bemba"
 
 
 def test_regions_map_coverage_by_country(client):

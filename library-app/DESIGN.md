@@ -10,10 +10,12 @@ The **Open Voices Library App** is the standalone, server-hosted catalogue for t
 
 ### What the prototype does
 * **Login:** email login that creates a session (prototype, no password).
+* **Trending dashboard:** usage-based ranking of ethnic groups.
 * **Catalogue and search:** approved sample sets of ethnic-group English accents. Four filters, in this order: **ethnic group, gender, age and country**.
-* **Coverage map:** a Leaflet map with one marker per country, showing the region, pilot role, ethnic groups and number of approved sets.
+* **Coverage map:** a Leaflet map with one marker per country.
 * **Rendering minutes:** users buy rendering minutes against a chosen voice (sample set).
-* **Script rendering:** users paste an English script and render it in the selected voice's accent. The prototype renderer produces placeholder tones, not speech.
+* **Script rendering:** users paste an English script and render it in the selected voice's accent.
+* **Docs:** API, Agent Integration and MCP, including the recording script.
 * **Agent access:** a REST API, an MCP server, and x402 purchases in USDC on Base (Sepolia testnet) for agents that want samples and licences.
 
 ### Standalone boundary
@@ -67,24 +69,24 @@ Each row is one sample set, which the API calls a "voice": English spoken with o
 
 | Field | Meaning |
 | :--- | :--- |
-| `id`, `sample_id` | Public sample ID in the research format `en-{ISO3166}-x-{group slug}-{sex}-{age group}-{locality}-{yyyymmdd}-{seq}`, e.g. `en-ZM-x-bemba-f-adult-lusaka-20261229-001` |
+| `id`, `sample_id` | Public sample ID in the research format `en-{ISO3166}-x-{group slug}-{sex}-{age group}-{locality}-{yyyymmdd}-{seq}` |
 | `spoken_language`, `spoken_language_iso639_3` | Always `English` / `eng` |
-| `bcp47` | Interoperable BCP 47 tag, `en-{ISO 3166-1 alpha-2}`, e.g. `en-ZM` |
-| `bcp47_private_use` | BCP 47 tag with the `x-` private-use extension for group, sex, age group and locality, e.g. `en-ZM-x-bemba-f-adult-lusaka` |
+| `bcp47` | Interoperable BCP 47 tag, `en-{ISO 3166-1 alpha-2}` |
+| `bcp47_private_use` | BCP 47 tag with the `x-` private-use extension |
 | `country`, `country_iso3166` | Country name and ISO 3166-1 alpha-2 code |
-| `region` | UN region, e.g. `Southern Africa` |
+| `region` | UN region |
 | `pilot_role` | `pilot` or `control` |
-| `ethnic_group` | Ethnic group name as listed in the project ethnic-groups table |
+| `ethnic_group` | Ethnic group name |
 | `gender` | `female` or `male` |
-| `age_group` | `child`, `teen`, `young-adult`, `adult`, `middle-age` or `old` (seed uses adult groups only). Provisional ranges: child 5–12, teen 13–17, young adult 18–24, adult 25–39, middle age 40–59, old 60+ |
+| `age_group` | `child`, `teen`, `young-adult`, `adult`, `middle-age` or `old` |
 | `city`, `latitude`, `longitude` | Locality used in the ID and for the map marker |
-| `consent_status`, `id_verification_status`, `approval_status` | Consent, ID verification and review status |
-| `provenance_json` | Provenance record (example flag, source, ethnic-group source, recording method, consent ID, consent model, jurisdiction, pilot role, review) |
-| `licence_terms` | Buyout licence wording (prototype) |
+| `approval_status` | Review status |
+| `provenance_json` | Provenance record |
+| `licence_terms` | Buyout licence wording |
 | `price_per_minute_usdc`, `sample_price_usdc` | Placeholder prices |
 | `is_example_data` | `1` for all seed rows |
 
-**Listing rule:** a set is listed, previewable, purchasable and renderable only when `approval_status = 'approved'`, `consent_status = 'recorded'` and `id_verification_status = 'verified'`. Otherwise the API returns 404 and MCP tools report the set as not found or not approved.
+**Listing rule:** a set is listed, previewable, purchasable and renderable only when `approval_status = 'approved'`. Otherwise the API returns 404 and MCP tools report the set as not found or not approved.
 
 ### Catalogue presentation
 
