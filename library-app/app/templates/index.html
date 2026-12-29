@@ -561,7 +561,6 @@
                 if (res.ok) {
                     voiceCache = res.data;
                     renderVoiceCards(voiceCache);
-                    populateVoiceDropdowns(voiceCache);
                 }
             } catch (err) {
                 container.innerHTML = '<p style="color: var(--danger);">Failed to load voices.</p>';
