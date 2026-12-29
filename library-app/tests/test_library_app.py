@@ -4,6 +4,10 @@ from __future__ import annotations
 
 import base64
 import json
+import sqlite3
+
+PILOT = {"Zambia", "Zimbabwe", "Botswana", "Namibia", "Kenya"}
+ADULT_AGE_GROUPS = {"young-adult", "adult", "middle-age", "old"}
 
 
 def _make_x402_header(amount_atomic: str, pay_to: str = "0x000000000000000000000000000000000000dEaD") -> str:
@@ -20,6 +24,12 @@ def _make_x402_header(amount_atomic: str, pay_to: str = "0x000000000000000000000
     return base64.b64encode(json.dumps(payload).encode("utf-8")).decode("ascii")
 
 
+def _first_voice(client, **params) -> dict:
+    voices = client.get("/api/v1/voices", params=params).json()
+    assert voices, f"no voices for {params}"
+    return voices[0]
+
+
 def test_health_and_homepage(client):
     r = client.get("/health")
     assert r.status_code == 200
@@ -30,162 +40,217 @@ def test_health_and_homepage(client):
     home = client.get("/")
     assert home.status_code == 200
     assert "Open Voices" in home.text
+    assert "ethnic-group" in home.text.lower()
+    assert "first language" in home.text.lower()
 
 
-def test_search_voices_by_language_and_regions(client):
-    all_voices = client.get("/api/v1/voices").json()
-    assert len(all_voices) >= 8
-    assert all(v["is_example_data"] is True for v in all_voices)
+def test_catalogue_is_english_ethnic_accent_sets_for_pilot_countries(client):
+    voices = client.get("/api/v1/voices").json()
+    assert len(voices) >= 20
+    assert {v["country"] for v in voices} == PILOT
+    for v in voices:
+        assert v["is_example_data"] is True
+        assert v["name"].startswith("[Example]")
+        assert v["spoken_language"] == "English"
+        assert v["spoken_language_iso639_3"] == "eng"
+        assert v["bcp47"] == f"en-{v['country_iso3166']}"
+        assert v["bcp47_private_use"].startswith(f"en-{v['country_iso3166']}-x-")
+        assert v["sample_id"].startswith(v["bcp47_private_use"])
+        assert v["age_group"] in ADULT_AGE_GROUPS
+        assert v["gender"] in {"female", "male"}
+        assert v["approval_status"] == "approved"
+        assert v["licence_type"] == "buyout"
+        assert "buyout" in v["licence_terms"].lower()
+        assert "royalt" not in json.dumps(v).lower()
+        assert [c["clip_length"] for c in v["clips"]] == ["30s", "1min", "3min"]
+        assert [c["target_duration_seconds"] for c in v["clips"]] == [30.0, 60.0, 180.0]
+        assert "map of voices" in v["sample_phrase"].lower()
+    # Both genders are represented in every pilot country
+    for country in PILOT:
+        genders = {v["gender"] for v in voices if v["country"] == country}
+        assert genders == {"female", "male"}, country
+    kenya = [v for v in voices if v["country"] == "Kenya"]
+    assert all(v["pilot_role"] == "control" for v in kenya)
 
-    # Search by language name
-    yoruba = client.get("/api/v1/voices", params={"language": "Yoruba"}).json()
-    assert len(yoruba) == 1
-    assert yoruba[0]["language_code"] == "yo"
 
-    # Search by ISO language code
-    swahili = client.get("/api/v1/voices", params={"language": "sw"}).json()
-    assert len(swahili) == 1
-    assert swahili[0]["language"] == "Swahili"
+def test_search_by_first_language_country_ethnic_group_gender_age(client):
+    # Language search means the speaker's first language (name or ISO 639-3)
+    bemba = client.get("/api/v1/voices", params={"language": "Bemba"}).json()
+    assert len(bemba) == 2
+    assert all(v["first_language_iso639_3"] == "bem" for v in bemba)
+    kik = client.get("/api/v1/voices", params={"language": "kik"}).json()
+    assert len(kik) == 2
+    assert all(v["ethnic_group"] == "Kikuyu" for v in kik)
 
-    # Search by region
-    west = client.get("/api/v1/voices", params={"region": "West Africa"}).json()
-    assert len(west) >= 3
+    zm = client.get("/api/v1/voices", params={"country": "ZM"}).json()
+    assert zm and all(v["country"] == "Zambia" for v in zm)
+    zw = client.get("/api/v1/voices", params={"country": "Zimbabwe"}).json()
+    assert zw and all(v["country_iso3166"] == "ZW" for v in zw)
 
-    # Regions map endpoint
+    ndebele = client.get("/api/v1/voices", params={"ethnic_group": "Ndebele"}).json()
+    assert len(ndebele) == 2
+
+    female_old = client.get("/api/v1/voices", params={"gender": "female", "age_group": "old"}).json()
+    assert female_old
+    assert all(v["gender"] == "female" and v["age_group"] == "old" for v in female_old)
+
+    combo = client.get(
+        "/api/v1/voices", params={"country": "Namibia", "gender": "male", "language": "her"}
+    ).json()
+    assert len(combo) == 1
+    assert combo[0]["ethnic_group"] == "Herero"
+
+    # "English" is the spoken language of every set, not a first-language filter hit
+    assert client.get("/api/v1/voices", params={"language": "eng"}).json() == []
+
+
+def test_only_approved_sets_are_listed_or_sold(client, tmp_path):
+    db = sqlite3.connect(tmp_path / "test_library.db")
+    hidden = db.execute(
+        "SELECT id, approval_status FROM voices WHERE approval_status != 'approved'"
+    ).fetchall()
+    db.close()
+    assert {row[1] for row in hidden} == {"pending_review", "rejected"}
+
+    listed = {v["id"] for v in client.get("/api/v1/voices").json()}
+    for voice_id, _ in hidden:
+        assert voice_id not in listed
+        assert client.get(f"/api/v1/voices/{voice_id}").status_code == 404
+        assert client.get(f"/api/v1/voices/{voice_id}/preview").status_code == 404
+        assert client.get(f"/api/v1/voices/{voice_id}/clips/30s/preview").status_code == 404
+        assert client.post(f"/api/v1/voices/{voice_id}/sample/purchase").status_code == 404
+        client.post("/api/v1/auth/login", json={"email": "buyer@example.org"})
+        r = client.post(f"/api/v1/voices/{voice_id}/minutes/purchase", json={"minutes": 1})
+        assert r.status_code == 404
+        mcp = client.post(
+            "/mcp",
+            json={"jsonrpc": "2.0", "id": 9, "method": "tools/call",
+                  "params": {"name": "get_voice_sample", "arguments": {"voice_id": voice_id}}},
+        ).json()
+        assert mcp["result"]["isError"] is True
+
+
+def test_regions_map_coverage_by_country(client):
     regions = client.get("/api/v1/regions").json()
-    assert len(regions) >= 5
+    assert {r["country"] for r in regions} == PILOT
     for reg in regions:
         assert "latitude" in reg and "longitude" in reg
-        assert reg["voice_count"] >= 1
-        assert len(reg["languages"]) >= 1
+        assert reg["set_count"] >= 1
+        assert reg["ethnic_groups"]
+        assert reg["first_languages"]
+        assert reg["region"] in {"Southern Africa", "Eastern Africa"}
 
-    # Preview WAV audio is playable
-    prev = client.get(f"/api/v1/voices/{yoruba[0]['id']}/preview")
+
+def test_clip_and_preview_audio(client):
+    v = _first_voice(client, language="bem")
+    prev = client.get(v["preview_url"])
     assert prev.status_code == 200
     assert prev.headers["content-type"].startswith("audio/wav")
     assert prev.content[:4] == b"RIFF"
+    for clip in v["clips"]:
+        c = client.get(clip["preview_url"])
+        assert c.status_code == 200
+        assert c.content[:4] == b"RIFF"
+    assert client.get(f"/api/v1/voices/{v['id']}/clips/5min/preview").status_code == 404
 
 
 def test_login_session_and_logout(client):
-    # Unauthenticated check
     assert client.get("/api/v1/auth/me").status_code == 401
-
-    # Email login sets cookie and returns bearer token
-    login = client.post("/api/v1/auth/login", json={"email": "taurai@example.org"})
+    login = client.post("/api/v1/auth/login", json={"email": "creator@example.org"})
     assert login.status_code == 200
     body = login.json()
-    assert body["user"]["email"] == "taurai@example.org"
+    assert body["user"]["email"] == "creator@example.org"
     token = body["session_token"]
     assert token.startswith("ovs_")
-
-    # Cookie works
-    me = client.get("/api/v1/auth/me")
-    assert me.status_code == 200
-    assert me.json()["email"] == "taurai@example.org"
-
-    # Bearer header works
-    me_bearer = client.get("/api/v1/auth/me", headers={"Authorization": f"Bearer {token}"})
-    assert me_bearer.status_code == 200
-
-    # Logout invalidates session
+    assert client.get("/api/v1/auth/me").status_code == 200
+    assert client.get("/api/v1/auth/me", headers={"Authorization": f"Bearer {token}"}).status_code == 200
     out = client.post("/api/v1/auth/logout")
     assert out.status_code == 200
     assert client.get("/api/v1/auth/me").status_code == 401
 
 
-def test_buy_minutes_and_render_script_with_licence(client):
-    # Login first
+def test_buy_minutes_and_render_english_script_with_licence(client):
     login = client.post("/api/v1/auth/login", json={"email": "producer@example.org"})
     assert login.status_code == 200
+    voice = _first_voice(client, language="sna")
+    voice_id = voice["id"]
 
-    voice_id = "ov-yor-001"
-
-    # Rendering without minutes fails with 402
     no_bal = client.post(
         "/api/v1/renders",
-        json={"voice_id": voice_id, "script_text": "Hello Open Voices."},
+        json={"voice_id": voice_id, "script_text": "Hello, and welcome to a map of voices."},
     )
     assert no_bal.status_code == 402
 
-    # Purchase 5 minutes via prototype stub checkout
-    buy = client.post(
-        f"/api/v1/voices/{voice_id}/minutes/purchase",
-        json={"minutes": 5.0, "checkout_mode": "stub"},
-    )
+    buy = client.post(f"/api/v1/voices/{voice_id}/minutes/purchase", json={"minutes": 5.0})
     assert buy.status_code == 200
     assert buy.json()["minutes_remaining"] == 5.0
 
-    # Balances list reflects 5.0 minutes
     bals = client.get("/api/v1/minutes").json()
     assert len(bals) == 1
     assert bals[0]["voice_id"] == voice_id
-    assert bals[0]["minutes_remaining"] == 5.0
+    assert bals[0]["ethnic_group"] == voice["ethnic_group"]
 
-    # Render a pasted script
-    script = "Welcome to Open Voices. This is a standalone prototype voice rendering test script."
     rnd = client.post(
         "/api/v1/renders",
-        json={"voice_id": voice_id, "script_text": script},
+        json={"voice_id": voice_id, "script_text": "Hello, and welcome to a map of voices."},
     )
     assert rnd.status_code == 200
     rdata = rnd.json()
     assert rdata["voice_id"] == voice_id
+    assert rdata["rendered_language"] == "en"
+    assert rdata["accent"] == f"{voice['ethnic_group']} English ({voice['country']})"
     assert rdata["duration_seconds"] >= 2.0
     assert rdata["minutes_deducted"] > 0
     assert rdata["minutes_remaining"] < 5.0
     assert rdata["licence"]["licence_type"] == "render"
     assert rdata["licence"]["content_sha256"] == rdata["sha256_hash"]
+    assert rdata["licence"]["metadata"]["licence_model"] == "buyout"
 
-    # Download rendered WAV
     audio = client.get(rdata["audio_url"])
     assert audio.status_code == 200
     assert audio.content[:4] == b"RIFF"
 
-    # Licence lookup works
     lic = client.get(f"/api/v1/licences/{rdata['licence']['id']}")
     assert lic.status_code == 200
     assert lic.json()["voice_id"] == voice_id
+    renders = client.get("/api/v1/renders").json()
+    assert renders[0]["accent"] == rdata["accent"]
 
 
 def test_x402_payment_required_and_sample_purchase(client):
-    voice_id = "ov-swa-002"
+    voice_id = _first_voice(client, language="luo")["id"]
 
-    # 1. Without X-PAYMENT header -> 402 Payment Required with x402 headers & payload
     r402 = client.post(f"/api/v1/voices/{voice_id}/sample/purchase")
     assert r402.status_code == 402
     assert "PAYMENT-REQUIRED" in r402.headers
     body = r402.json()
     assert body["x402Version"] == 2
-    assert len(body["accepts"]) == 1
     accept = body["accepts"][0]
     assert accept["scheme"] == "exact"
     assert accept["network"] == "eip155:84532"
     assert accept["asset"] == "0x036CbD53842c5426634e7929541eC2318f3dCF7e"
     assert int(accept["maxAmountRequired"]) == 500000  # 0.50 USDC
 
-    # 2. Direct sample download without licence also returns 402
     dl402 = client.get(f"/api/v1/voices/{voice_id}/sample")
     assert dl402.status_code == 402
 
-    # 3. With valid prototype x402 payment header -> 200 + Licence + PAYMENT-RESPONSE header
-    header = _make_x402_header("500000")
     paid = client.post(
         f"/api/v1/voices/{voice_id}/sample/purchase",
-        headers={"X-PAYMENT": header},
+        headers={"X-PAYMENT": _make_x402_header("500000")},
     )
     assert paid.status_code == 200
     assert "PAYMENT-RESPONSE" in paid.headers
     pdata = paid.json()
     assert pdata["voice_id"] == voice_id
-    assert pdata["network"] == "eip155:84532"
+    assert pdata["sample_id"] == voice_id
+    assert len(pdata["clips"]) == 3
     assert pdata["licence"]["licence_type"] == "sample"
+    assert "buyout" in pdata["licence"]["terms"].lower()
 
-    # 4. Licensed sample download succeeds with issued licence_id
     sample_wav = client.get(pdata["sample_url"])
     assert sample_wav.status_code == 200
     assert sample_wav.content[:4] == b"RIFF"
 
-    # 5. Minute purchase also supports x402 flow (402 then 200)
     client.post("/api/v1/auth/login", json={"email": "x402user@example.org"})
     m402 = client.post(
         f"/api/v1/voices/{voice_id}/minutes/purchase",
@@ -201,89 +266,52 @@ def test_x402_payment_required_and_sample_purchase(client):
     assert mpaid.json()["minutes_remaining"] == 2.0
 
 
-def test_mcp_server_tools_list_and_calls(client):
-    # Initialize
-    init = client.post(
+def _mcp(client, id_, name, arguments):
+    return client.post(
         "/mcp",
-        json={"jsonrpc": "2.0", "id": 1, "method": "initialize", "params": {}},
-    )
+        json={"jsonrpc": "2.0", "id": id_, "method": "tools/call",
+              "params": {"name": name, "arguments": arguments}},
+    ).json()["result"]
+
+
+def test_mcp_server_tools_list_and_calls(client):
+    init = client.post("/mcp", json={"jsonrpc": "2.0", "id": 1, "method": "initialize", "params": {}})
     assert init.status_code == 200
     assert init.json()["result"]["serverInfo"]["name"] == "open-voices-library-mcp"
 
-    # List tools
-    tools_resp = client.post(
-        "/mcp",
-        json={"jsonrpc": "2.0", "id": 2, "method": "tools/list", "params": {}},
-    )
-    assert tools_resp.status_code == 200
-    tool_names = {t["name"] for t in tools_resp.json()["result"]["tools"]}
-    assert {
-        "search_voices",
-        "list_regions",
-        "get_voice_sample",
-        "purchase_voice_licence",
-        "verify_licence",
-    }.issubset(tool_names)
+    tools_resp = client.post("/mcp", json={"jsonrpc": "2.0", "id": 2, "method": "tools/list", "params": {}})
+    tools = {t["name"]: t for t in tools_resp.json()["result"]["tools"]}
+    assert {"search_voices", "list_regions", "get_voice_sample", "purchase_voice_licence", "verify_licence"} <= set(tools)
+    props = tools["search_voices"]["inputSchema"]["properties"]
+    assert {"language", "country", "ethnic_group", "gender", "age_group"} <= set(props)
 
-    # Call search_voices
-    search = client.post(
-        "/mcp",
-        json={
-            "jsonrpc": "2.0",
-            "id": 3,
-            "method": "tools/call",
-            "params": {"name": "search_voices", "arguments": {"language": "Shona"}},
-        },
-    )
-    assert search.status_code == 200
-    sdata = search.json()["result"]["structuredContent"]
-    assert sdata["count"] == 1
-    assert sdata["voices"][0]["id"] == "ov-sna-005"
+    sdata = _mcp(client, 3, "search_voices", {"language": "Shona"})["structuredContent"]
+    assert sdata["count"] == 2
+    assert all(v["first_language_iso639_3"] == "sna" for v in sdata["voices"])
 
-    # Call purchase_voice_licence without payment -> returns payment_required
-    unpaid = client.post(
-        "/mcp",
-        json={
-            "jsonrpc": "2.0",
-            "id": 4,
-            "method": "tools/call",
-            "params": {"name": "purchase_voice_licence", "arguments": {"voice_id": "ov-sna-005"}},
-        },
-    )
-    assert unpaid.status_code == 200
-    assert unpaid.json()["result"]["structuredContent"]["status"] == "payment_required"
+    filtered = _mcp(
+        client, 7, "search_voices",
+        {"country": "BW", "ethnic_group": "Kalanga", "gender": "male", "age_group": "young-adult"},
+    )["structuredContent"]
+    assert filtered["count"] == 1
 
-    # Call purchase_voice_licence with payment_header -> returns licence
-    paid = client.post(
-        "/mcp",
-        json={
-            "jsonrpc": "2.0",
-            "id": 5,
-            "method": "tools/call",
-            "params": {
-                "name": "purchase_voice_licence",
-                "arguments": {
-                    "voice_id": "ov-sna-005",
-                    "payment_header": _make_x402_header("500000"),
-                    "holder_id": "agent-demo-01",
-                },
-            },
-        },
-    )
-    assert paid.status_code == 200
-    pdata = paid.json()["result"]["structuredContent"]
-    assert pdata["status"] == "licensed"
-    licence_id = pdata["licence"]["id"]
+    regions = _mcp(client, 8, "list_regions", {})["structuredContent"]
+    assert regions["count"] == 5
 
-    # Call verify_licence
-    ver = client.post(
-        "/mcp",
-        json={
-            "jsonrpc": "2.0",
-            "id": 6,
-            "method": "tools/call",
-            "params": {"name": "verify_licence", "arguments": {"licence_id": licence_id}},
-        },
-    )
-    assert ver.status_code == 200
-    assert ver.json()["result"]["structuredContent"]["valid"] is True
+    voice_id = sdata["voices"][0]["id"]
+    detail = _mcp(client, 10, "get_voice_sample", {"voice_id": voice_id})["structuredContent"]
+    assert len(detail["voice"]["clips"]) == 3
+    assert detail["voice"]["licence_type"] == "buyout"
+
+    unpaid = _mcp(client, 4, "purchase_voice_licence", {"voice_id": voice_id})["structuredContent"]
+    assert unpaid["status"] == "payment_required"
+
+    paid = _mcp(
+        client, 5, "purchase_voice_licence",
+        {"voice_id": voice_id, "payment_header": _make_x402_header("500000"), "holder_id": "agent-demo-01"},
+    )["structuredContent"]
+    assert paid["status"] == "licensed"
+    licence_id = paid["licence"]["id"]
+
+    ver = _mcp(client, 6, "verify_licence", {"licence_id": licence_id})["structuredContent"]
+    assert ver["valid"] is True

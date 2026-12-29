@@ -1,7 +1,8 @@
 """MCP (Model Context Protocol) server for the Open Voices Library App.
 
-Exposes voice search, region coverage, voice sample inspection, x402 USDC
-sample/licence purchasing, and licence verification tools.
+Exposes search over approved English accent sample sets (by the speaker's first
+language, country, ethnic group, gender and age group), country coverage,
+sample set inspection, x402 USDC buyout licence purchasing, and licence verification.
 
 Supports:
 1. HTTP JSON-RPC via FastAPI at POST /mcp
@@ -16,7 +17,7 @@ import sys
 from typing import Any
 
 from app.config import Settings, get_settings
-from app.database import get_connection, init_db, row_to_dict
+from app.database import LISTABLE_SQL, get_clips, get_connection, get_listable_voice, init_db, row_to_dict
 from app.licensing import get_licence, issue_licence
 from app.x402 import PaymentRequirement, verify_and_record_x402_payment
 
@@ -25,39 +26,46 @@ PROTOCOL_VERSION = "2024-11-05"
 MCP_TOOLS: list[dict[str, Any]] = [
     {
         "name": "search_voices",
-        "description": "Search the Open Voices catalogue by language name, ISO language code, geographic region, or free-text query.",
+        "description": (
+            "Search approved Open Voices sample sets of English spoken with a specific ethnic group's accent. "
+            "'language' filters by the speaker's first language (name or ISO 639-3 code). Also filter by country, "
+            "ethnic group, gender, age group, or free text."
+        ),
         "inputSchema": {
             "type": "object",
             "properties": {
-                "language": {"type": "string", "description": "Language name or ISO 639-1 code (e.g. 'Yoruba', 'sw', 'Shona')."},
-                "region": {"type": "string", "description": "Region or country filter (e.g. 'West Africa', 'Kenya')."},
-                "query": {"type": "string", "description": "Free-text search across name, language, dialect, style, and description."},
+                "language": {"type": "string", "description": "Speaker's first language, name or ISO 639-3 code (e.g. 'Bemba', 'bem', 'kik')."},
+                "country": {"type": "string", "description": "Country name or ISO 3166-1 alpha-2 code (e.g. 'Zambia', 'ZM')."},
+                "ethnic_group": {"type": "string", "description": "Ethnic group (e.g. 'Bemba', 'Shona-Zezuru', 'Kikuyu')."},
+                "gender": {"type": "string", "enum": ["female", "male"], "description": "Speaker gender."},
+                "age_group": {"type": "string", "enum": ["child", "teen", "young-adult", "adult", "middle-age", "old"], "description": "Speaker age group."},
+                "query": {"type": "string", "description": "Free-text search across sample ID, BCP 47 tag, ethnic group, first language, country and description."},
             },
         },
     },
     {
         "name": "list_regions",
-        "description": "List geographic regions covered by the voice library, including coordinates, languages, and voice counts.",
+        "description": "List catalogue coverage by country and region: coordinates, pilot role, ethnic groups, speakers' first languages and approved set counts.",
         "inputSchema": {"type": "object", "properties": {}},
     },
     {
         "name": "get_voice_sample",
-        "description": "Inspect a voice sample's metadata, SHA-256 hash, licence terms, and x402 USDC payment requirements.",
+        "description": "Inspect an approved sample set: ethnic-group English accent metadata, its 30 s / 1 min / 3 min clips, SHA-256 hashes, buyout licence terms, and x402 USDC payment requirements.",
         "inputSchema": {
             "type": "object",
             "properties": {
-                "voice_id": {"type": "string", "description": "Voice identifier, e.g. 'ov-yor-001'."},
+                "voice_id": {"type": "string", "description": "Sample set ID, e.g. 'en-ZM-x-bemba-f-adult-lusaka-20261229-001'."},
             },
             "required": ["voice_id"],
         },
     },
     {
         "name": "purchase_voice_licence",
-        "description": "Purchase a voice sample and obtain a licence record using an x402 payment header (USDC on Base Sepolia testnet). If payment_header is omitted, returns the x402 payment requirements.",
+        "description": "Buy a buyout licence for an approved English accent sample set using an x402 payment header (USDC on Base Sepolia testnet). If payment_header is omitted, returns the x402 payment requirements.",
         "inputSchema": {
             "type": "object",
             "properties": {
-                "voice_id": {"type": "string", "description": "Voice identifier to purchase."},
+                "voice_id": {"type": "string", "description": "Sample set ID to license."},
                 "payment_header": {
                     "type": "string",
                     "description": "Base64-encoded or JSON x402 payment payload (X-PAYMENT / PAYMENT-SIGNATURE).",
@@ -84,60 +92,126 @@ MCP_TOOLS: list[dict[str, Any]] = [
 ]
 
 
+def _norm(value: str | None) -> str | None:
+    if value is None:
+        return None
+    v = value.strip().lower()
+    return v or None
+
+
 def query_voices(
     conn: sqlite3.Connection,
     language: str | None = None,
-    region: str | None = None,
+    country: str | None = None,
+    ethnic_group: str | None = None,
+    gender: str | None = None,
+    age_group: str | None = None,
     query: str | None = None,
+    region: str | None = None,
 ) -> list[dict[str, Any]]:
-    clauses: list[str] = []
-    params: list[Any] = []
-    if language and language.strip():
-        like = f"%{language.strip().lower()}%"
-        clauses.append("(LOWER(language) LIKE ? OR LOWER(language_code) = ?)")
-        params.extend([like, language.strip().lower()])
-    if region and region.strip():
-        like = f"%{region.strip().lower()}%"
-        clauses.append("(LOWER(region) LIKE ? OR LOWER(country) LIKE ? OR LOWER(city) LIKE ?)")
-        params.extend([like, like, like])
-    if query and query.strip():
-        like = f"%{query.strip().lower()}%"
-        clauses.append(
-            "(LOWER(name) LIKE ? OR LOWER(language) LIKE ? OR LOWER(dialect) LIKE ? "
-            "OR LOWER(style) LIKE ? OR LOWER(description) LIKE ? OR LOWER(country) LIKE ?)"
-        )
-        params.extend([like] * 6)
+    """Search listable (approved, consented, ID-verified) sample sets.
 
-    sql = "SELECT * FROM voices"
-    if clauses:
-        sql += " WHERE " + " AND ".join(clauses)
-    sql += " ORDER BY language ASC, name ASC"
+    `language` matches the speaker's first language. `region` is kept as an alias
+    that matches the UN region or the country.
+    """
+    clauses: list[str] = [LISTABLE_SQL]
+    params: list[Any] = []
+    language = _norm(language)
+    if language:
+        clauses.append("(LOWER(first_language) LIKE ? OR LOWER(first_language_iso639_3) = ?)")
+        params.extend([f"%{language}%", language])
+    country = _norm(country)
+    if country:
+        clauses.append("(LOWER(country) LIKE ? OR LOWER(country_iso3166) = ?)")
+        params.extend([f"%{country}%", country])
+    ethnic_group = _norm(ethnic_group)
+    if ethnic_group:
+        clauses.append("LOWER(ethnic_group) LIKE ?")
+        params.append(f"%{ethnic_group}%")
+    gender = _norm(gender)
+    if gender:
+        g = {"f": "female", "m": "male"}.get(gender, gender)
+        clauses.append("LOWER(gender) = ?")
+        params.append(g)
+    age_group = _norm(age_group)
+    if age_group:
+        clauses.append("REPLACE(LOWER(age_group), ' ', '-') = ?")
+        params.append(age_group.replace(" ", "-"))
+    region = _norm(region)
+    if region:
+        clauses.append("(LOWER(region) LIKE ? OR LOWER(country) LIKE ?)")
+        params.extend([f"%{region}%", f"%{region}%"])
+    query = _norm(query)
+    if query:
+        like = f"%{query}%"
+        clauses.append(
+            "(LOWER(name) LIKE ? OR LOWER(sample_id) LIKE ? OR LOWER(bcp47_private_use) LIKE ? "
+            "OR LOWER(ethnic_group) LIKE ? OR LOWER(first_language) LIKE ? OR LOWER(country) LIKE ? "
+            "OR LOWER(description) LIKE ?)"
+        )
+        params.extend([like] * 7)
+
+    sql = "SELECT * FROM voices WHERE " + " AND ".join(clauses)
+    sql += " ORDER BY country ASC, ethnic_group ASC, gender ASC, age_group ASC"
     rows = conn.execute(sql, params).fetchall()
-    return [dict(r) for r in rows]
+    return [row_to_dict(r) for r in rows]
 
 
 def query_regions(conn: sqlite3.Connection) -> list[dict[str, Any]]:
-    rows = conn.execute("SELECT * FROM voices ORDER BY region, country, city").fetchall()
-    grouped: dict[tuple[str, str, str], dict[str, Any]] = {}
+    """Coverage by country (one marker per country) for listable sets."""
+    rows = conn.execute(
+        f"SELECT * FROM voices WHERE {LISTABLE_SQL} ORDER BY region, country, ethnic_group"
+    ).fetchall()
+    grouped: dict[str, dict[str, Any]] = {}
     for r in rows:
-        key = (r["region"], r["country"], r["city"])
+        key = r["country_iso3166"]
         if key not in grouped:
             grouped[key] = {
-                "region": r["region"],
                 "country": r["country"],
+                "country_iso3166": key,
+                "region": r["region"],
+                "pilot_role": r["pilot_role"],
                 "city": r["city"],
                 "latitude": r["latitude"],
                 "longitude": r["longitude"],
-                "languages": [],
-                "voice_count": 0,
+                "ethnic_groups": [],
+                "first_languages": [],
+                "set_count": 0,
                 "voice_ids": [],
             }
         g = grouped[key]
-        if r["language"] not in g["languages"]:
-            g["languages"].append(r["language"])
-        g["voice_count"] += 1
+        if r["ethnic_group"] not in g["ethnic_groups"]:
+            g["ethnic_groups"].append(r["ethnic_group"])
+        if r["first_language"] not in g["first_languages"]:
+            g["first_languages"].append(r["first_language"])
+        g["set_count"] += 1
         g["voice_ids"].append(r["id"])
     return list(grouped.values())
+
+
+def voice_summary(v: dict[str, Any]) -> dict[str, Any]:
+    return {
+        "id": v["id"],
+        "sample_id": v["sample_id"],
+        "name": v["name"],
+        "spoken_language": v["spoken_language"],
+        "bcp47": v["bcp47"],
+        "bcp47_private_use": v["bcp47_private_use"],
+        "country": v["country"],
+        "country_iso3166": v["country_iso3166"],
+        "region": v["region"],
+        "pilot_role": v["pilot_role"],
+        "ethnic_group": v["ethnic_group"],
+        "first_language": v["first_language"],
+        "first_language_iso639_3": v["first_language_iso639_3"],
+        "gender": v["gender"],
+        "age_group": v["age_group"],
+        "approval_status": v["approval_status"],
+        "sample_price_usdc": v["sample_price_usdc"],
+        "price_per_minute_usdc": v["price_per_minute_usdc"],
+        "licence_type": "buyout",
+        "is_example_data": bool(v["is_example_data"]),
+    }
 
 
 def _sample_requirement(voice: dict[str, Any], settings: Settings) -> PaymentRequirement:
@@ -145,7 +219,7 @@ def _sample_requirement(voice: dict[str, Any], settings: Settings) -> PaymentReq
     atomic = str(int(round(price * 1_000_000)))
     return PaymentRequirement(
         resource=f"/api/v1/voices/{voice['id']}/sample/purchase",
-        description=f"Open Voices sample and licence for {voice['name']} ({voice['language']})",
+        description=f"Open Voices sample and licence for {voice['name']} ({voice['ethnic_group']} English, {voice['country']})",
         amount_usdc=price,
         amount_atomic=atomic,
         network=settings.x402_network,
@@ -165,26 +239,14 @@ def _call_tool(
         voices = query_voices(
             conn,
             language=arguments.get("language"),
-            region=arguments.get("region"),
+            country=arguments.get("country"),
+            ethnic_group=arguments.get("ethnic_group"),
+            gender=arguments.get("gender"),
+            age_group=arguments.get("age_group"),
             query=arguments.get("query"),
+            region=arguments.get("region"),
         )
-        result = [
-            {
-                "id": v["id"],
-                "name": v["name"],
-                "language": v["language"],
-                "language_code": v["language_code"],
-                "dialect": v["dialect"],
-                "region": v["region"],
-                "country": v["country"],
-                "city": v["city"],
-                "style": v["style"],
-                "sample_price_usdc": v["sample_price_usdc"],
-                "price_per_minute_usdc": v["price_per_minute_usdc"],
-                "is_example_data": bool(v["is_example_data"]),
-            }
-            for v in voices
-        ]
+        result = [voice_summary(v) for v in voices]
         return {"count": len(result), "voices": result}
 
     if name == "list_regions":
@@ -193,26 +255,26 @@ def _call_tool(
 
     if name == "get_voice_sample":
         voice_id = str(arguments.get("voice_id", "")).strip()
-        row = conn.execute("SELECT * FROM voices WHERE id = ?", (voice_id,)).fetchone()
-        if row is None:
-            raise KeyError(f"Voice not found: {voice_id}")
-        v = dict(row)
+        v = get_listable_voice(conn, voice_id)
+        if v is None:
+            raise KeyError(f"Sample set not found or not approved: {voice_id}")
         req = _sample_requirement(v, settings)
-        return {
-            "voice": {
-                "id": v["id"],
-                "name": v["name"],
-                "language": v["language"],
-                "language_code": v["language_code"],
-                "region": v["region"],
-                "country": v["country"],
+        detail = voice_summary(v)
+        detail.update(
+            {
                 "sample_phrase": v["sample_phrase"],
+                "elicitation_script": v["elicitation_script"],
                 "sample_sha256": v["sample_sha256"],
-                "sample_duration_seconds": v["sample_duration_seconds"],
+                "clips": get_clips(conn, v["id"]),
+                "consent_status": v["consent_status"],
+                "id_verification_status": v["id_verification_status"],
+                "provenance": v.get("provenance", {}),
                 "licence_terms": v["licence_terms"],
                 "preview_url": f"/api/v1/voices/{v['id']}/preview",
-                "is_example_data": bool(v["is_example_data"]),
-            },
+            }
+        )
+        return {
+            "voice": detail,
             "x402_payment_required": {
                 "x402Version": 2,
                 "accepts": [req.to_x402_accept()],
@@ -221,10 +283,9 @@ def _call_tool(
 
     if name == "purchase_voice_licence":
         voice_id = str(arguments.get("voice_id", "")).strip()
-        row = conn.execute("SELECT * FROM voices WHERE id = ?", (voice_id,)).fetchone()
-        if row is None:
-            raise KeyError(f"Voice not found: {voice_id}")
-        v = dict(row)
+        v = get_listable_voice(conn, voice_id)
+        if v is None:
+            raise KeyError(f"Sample set not found or not approved: {voice_id}")
         req = _sample_requirement(v, settings)
         payment_header = arguments.get("payment_header")
         if not payment_header:
@@ -255,11 +316,15 @@ def _call_tool(
                 "network": payment.network,
                 "tx_reference": payment.tx_reference,
                 "amount_usdc": payment.amount_usdc,
+                "sample_id": v["sample_id"],
+                "licence_model": "buyout",
             },
         )
         return {
             "status": "licensed",
             "voice_id": v["id"],
+            "sample_id": v["sample_id"],
+            "clips": get_clips(conn, v["id"]),
             "sample_url": f"/api/v1/voices/{v['id']}/sample?licence_id={licence['id']}",
             "sample_sha256": v["sample_sha256"],
             "payment_ref": payment.payment_id,

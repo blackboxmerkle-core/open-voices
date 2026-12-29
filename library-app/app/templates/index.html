@@ -286,8 +286,8 @@
         <section class="section-panel">
             <div class="section-header">
                 <div>
-                    <h2 class="section-title">Geographic Voice Registry</h2>
-                    <p class="section-subtitle">Regional hubs & indigenous speech communities recorded across Africa</p>
+                    <h2 class="section-title">Coverage by Country and Region</h2>
+                    <p class="section-subtitle">Countries with approved sets of English spoken with ethnic-group accents. Pilot: Zambia, Zimbabwe, Botswana and Namibia, with Kenya as control.</p>
                 </div>
                 <button class="btn btn-secondary btn-sm" onclick="fetchRegions()">Reload Regions</button>
             </div>
@@ -298,23 +298,45 @@
         <section class="section-panel" id="voices-section">
             <div class="section-header">
                 <div>
-                    <h2 class="section-title">Voice Catalogue & Language Search</h2>
-                    <p class="section-subtitle">Search dataset by language code, regional origin, or keyword</p>
+                    <h2 class="section-title">Ethnic-Group English Accent Catalogue</h2>
+                    <p class="section-subtitle">Each entry is a set of English clips (30 s, 1 min, 3 min) spoken with one ethnic group's accent. Search by the speaker's first language, and filter by country, ethnic group, gender and age group. Only approved, consented and ID-verified sets are shown.</p>
                 </div>
             </div>
 
             <div class="filter-grid">
                 <div class="form-group">
-                    <label for="search-language">Language</label>
-                    <input type="text" id="search-language" class="form-control" placeholder="e.g. yor, swa, amh, hau">
+                    <label for="search-language">Speaker's first language</label>
+                    <input type="text" id="search-language" class="form-control" placeholder="e.g. Bemba, bem, kik">
                 </div>
                 <div class="form-group">
-                    <label for="search-region">Region / Country</label>
-                    <input type="text" id="search-region" class="form-control" placeholder="e.g. West Africa, Kenya">
+                    <label for="search-country">Country</label>
+                    <input type="text" id="search-country" class="form-control" placeholder="e.g. Zambia, ZW">
+                </div>
+                <div class="form-group">
+                    <label for="search-ethnic">Ethnic group</label>
+                    <input type="text" id="search-ethnic" class="form-control" placeholder="e.g. Bemba, Shona-Zezuru">
+                </div>
+                <div class="form-group">
+                    <label for="search-gender">Gender</label>
+                    <select id="search-gender" class="form-control">
+                        <option value="">Any</option>
+                        <option value="female">Female</option>
+                        <option value="male">Male</option>
+                    </select>
+                </div>
+                <div class="form-group">
+                    <label for="search-age">Age group</label>
+                    <select id="search-age" class="form-control">
+                        <option value="">Any</option>
+                        <option value="young-adult">Young adult</option>
+                        <option value="adult">Adult</option>
+                        <option value="middle-age">Middle age</option>
+                        <option value="old">Old</option>
+                    </select>
                 </div>
                 <div class="form-group">
                     <label for="search-q">Keyword Search</label>
-                    <input type="text" id="search-q" class="form-control" placeholder="e.g. narrative, conversational">
+                    <input type="text" id="search-q" class="form-control" placeholder="e.g. sample ID, Lusaka">
                 </div>
                 <div style="display: flex; gap: 8px;">
                     <button class="btn" onclick="fetchVoices()">Search</button>
@@ -341,7 +363,7 @@
                 <div class="section-header">
                     <div>
                         <h2 class="section-title">Buy Rendering Minutes</h2>
-                        <p class="section-subtitle">Purchase usage minutes for voice synthesis synthesis</p>
+                        <p class="section-subtitle">Buy rendering minutes against a chosen ethnic-group English accent voice</p>
                     </div>
                 </div>
 
@@ -351,7 +373,7 @@
 
                 <form id="purchase-minutes-form" onsubmit="handlePurchaseMinutes(event)">
                     <div class="form-group" style="margin-bottom: 12px;">
-                        <label for="purchase-voice-select">Voice Model</label>
+                        <label for="purchase-voice-select">Accent voice (sample set)</label>
                         <select id="purchase-voice-select" class="form-control" required>
                             <option value="">Select a voice...</option>
                         </select>
@@ -374,20 +396,20 @@
                 <div class="section-header">
                     <div>
                         <h2 class="section-title">Script Render Studio</h2>
-                        <p class="section-subtitle">Synthesize text scripts into speech using available minutes</p>
+                        <p class="section-subtitle">Paste an English script and render it in the selected voice's ethnic-group English accent</p>
                     </div>
                 </div>
 
                 <form id="render-form" onsubmit="handleRenderScript(event)">
                     <div class="form-group" style="margin-bottom: 12px;">
-                        <label for="studio-voice-select">Synthesis Voice</label>
+                        <label for="studio-voice-select">Accent voice (sample set)</label>
                         <select id="studio-voice-select" class="form-control" required>
                             <option value="">Select a voice...</option>
                         </select>
                     </div>
                     <div class="form-group" style="margin-bottom: 16px;">
                         <label for="studio-script-input">Script Text</label>
-                        <textarea id="studio-script-input" class="form-control" rows="4" placeholder="Enter script text to synthesize..." required></textarea>
+                        <textarea id="studio-script-input" class="form-control" rows="4" placeholder="Paste an English script to render in this accent..." required></textarea>
                     </div>
                     <div style="display:flex; justify-content:space-between; align-items:center;">
                         <span style="font-size:0.75rem; color: var(--text-muted);">Backend: <code>{{ renderer_backend }}</code></span>
@@ -396,7 +418,7 @@
                 </form>
 
                 <div style="margin-top: 12px; font-size: 0.75rem; color: var(--text-muted);">
-                    * Prototype renders placeholder WAV audio; calculated duration is deducted from your voice minute balance.
+                    * Prototype renders placeholder WAV audio standing in for English speech in the selected accent; calculated duration is deducted from your minute balance for that voice.
                 </div>
             </section>
         </div>
@@ -596,7 +618,7 @@
                         const lng = reg.longitude || reg.lng || reg.lon;
                         if (lat !== undefined && lng !== undefined) {
                             const marker = L.circleMarker([lat, lng], {
-                                radius: 7 + Math.min(reg.voice_count || 1, 10),
+                                radius: 7 + Math.min(reg.set_count || 1, 10),
                                 fillColor: '#3b82f6',
                                 color: '#93c5fd',
                                 weight: 2,
@@ -604,14 +626,17 @@
                                 fillOpacity: 0.6
                             });
 
-                            const languages = Array.isArray(reg.languages) ? reg.languages.join(', ') : (reg.languages || 'N/A');
+                            const groups = Array.isArray(reg.ethnic_groups) ? reg.ethnic_groups.join(', ') : 'N/A';
+                            const firstLangs = Array.isArray(reg.first_languages) ? reg.first_languages.join(', ') : 'N/A';
                             const popupHtml = `
                                 <div style="color: #111; font-size: 0.85rem;">
-                                    <strong>${escapeHtml(reg.city || 'Unknown')}, ${escapeHtml(reg.country || '')}</strong><br/>
+                                    <strong>${escapeHtml(reg.country || '')} (${escapeHtml(reg.country_iso3166 || '')})</strong><br/>
                                     <span>Region: ${escapeHtml(reg.region || 'N/A')}</span><br/>
-                                    <span>Languages: ${escapeHtml(languages)}</span><br/>
-                                    <span>Available Voices: ${escapeHtml(reg.voice_count || 0)}</span><br/>
-                                    <button class="btn btn-sm" style="margin-top:6px;" onclick="applyRegionFilter('${escapeHtml(reg.country || reg.region)}')">Filter Catalogue</button>
+                                    <span>Pilot role: ${escapeHtml(reg.pilot_role === 'control' ? 'Control country' : 'Pilot country')}</span><br/>
+                                    <span>Ethnic groups: ${escapeHtml(groups)}</span><br/>
+                                    <span>Speakers' first languages: ${escapeHtml(firstLangs)}</span><br/>
+                                    <span>Approved accent sets: ${escapeHtml(reg.set_count || 0)}</span><br/>
+                                    <button class="btn btn-sm" style="margin-top:6px;" onclick="applyRegionFilter('${escapeHtml(reg.country)}')">Filter Catalogue</button>
                                 </div>
                             `;
                             marker.bindPopup(popupHtml);
@@ -625,7 +650,7 @@
         }
 
         function applyRegionFilter(filterVal) {
-            document.getElementById('search-region').value = filterVal;
+            document.getElementById('search-country').value = filterVal;
             fetchVoices();
             const elem = document.getElementById('voices-section');
             if (elem) elem.scrollIntoView({ behavior: 'smooth' });
@@ -634,12 +659,18 @@
         // Voice Catalogue Section
         async function fetchVoices() {
             const lang = document.getElementById('search-language').value.trim();
-            const region = document.getElementById('search-region').value.trim();
+            const country = document.getElementById('search-country').value.trim();
+            const ethnic = document.getElementById('search-ethnic').value.trim();
+            const gender = document.getElementById('search-gender').value;
+            const age = document.getElementById('search-age').value;
             const q = document.getElementById('search-q').value.trim();
 
             const params = new URLSearchParams();
             if (lang) params.append('language', lang);
-            if (region) params.append('region', region);
+            if (country) params.append('country', country);
+            if (ethnic) params.append('ethnic_group', ethnic);
+            if (gender) params.append('gender', gender);
+            if (age) params.append('age_group', age);
             if (q) params.append('q', q);
 
             const container = document.getElementById('voice-cards-container');
@@ -660,7 +691,10 @@
 
         function resetVoiceFilters() {
             document.getElementById('search-language').value = '';
-            document.getElementById('search-region').value = '';
+            document.getElementById('search-country').value = '';
+            document.getElementById('search-ethnic').value = '';
+            document.getElementById('search-gender').value = '';
+            document.getElementById('search-age').value = '';
             document.getElementById('search-q').value = '';
             fetchVoices();
         }
@@ -677,12 +711,22 @@
                     <div class="voice-header">
                         <div>
                             <div class="voice-title">${escapeHtml(v.name)}</div>
-                            <div class="voice-meta">${escapeHtml(v.language)} (${escapeHtml(v.language_code || v.language)}) • ${escapeHtml(v.country || v.region || '')}</div>
+                            <div class="voice-meta">English with a ${escapeHtml(v.ethnic_group)} accent • ${escapeHtml(v.country)} (${escapeHtml(v.country_iso3166)})</div>
                         </div>
-                        <span class="voice-style-pill">${escapeHtml(v.style || 'Standard')}</span>
+                        <span class="voice-style-pill">${escapeHtml(v.gender)}, ${escapeHtml((v.age_group || '').replace('-', ' '))}</span>
                     </div>
-                    <div class="voice-desc">${escapeHtml(v.description || 'Natural speech dataset model.')}</div>
-                    ${v.sample_phrase ? `<div class="voice-phrase">"${escapeHtml(v.sample_phrase)}"</div>` : ''}
+                    <div class="voice-desc">${escapeHtml(v.description || '')}</div>
+                    <div class="voice-meta" style="margin-bottom:6px;">
+                        First language: ${escapeHtml(v.first_language)} (${escapeHtml(v.first_language_iso639_3)}) •
+                        Tag: <code>${escapeHtml(v.bcp47_private_use)}</code><br/>
+                        Sample ID: <code>${escapeHtml(v.sample_id)}</code><br/>
+                        Consent: ${escapeHtml(v.consent_status)} • ID verification: ${escapeHtml(v.id_verification_status)} • Approval: ${escapeHtml(v.approval_status)} • Licence: buyout
+                    </div>
+                    <div class="voice-meta" style="margin-bottom:6px;">Clips:
+                        ${(v.clips || []).map(c => (`<a href="${escapeHtml(c.preview_url)}" target="_blank">${escapeHtml(c.clip_length)}</a>`)).join(' · ')}
+                        (placeholder audio)
+                    </div>
+                    ${v.sample_phrase ? `<div class="voice-phrase">"${escapeHtml(v.sample_phrase)}" <em>(${escapeHtml(v.elicitation_script)})</em></div>` : ''}
                     ${v.preview_url ? `<audio controls src="${escapeHtml(v.preview_url)}" preload="none"></audio>` : ''}
                     <div class="voice-pricing">
                         <span>Sample: <strong>${v.sample_price_usdc !== undefined ? v.sample_price_usdc : '0.01'} USDC</strong></span>
@@ -702,7 +746,7 @@
             const studioSelect = document.getElementById('studio-voice-select');
 
             const options = voices.map(v =>
-                `<option value="${escapeHtml(v.id)}">${escapeHtml(v.name)} (${escapeHtml(v.language_code || v.language)})</option>`
+                `<option value="${escapeHtml(v.id)}">${escapeHtml(v.ethnic_group)} English, ${escapeHtml(v.country)}, ${escapeHtml(v.gender)}, ${escapeHtml(v.age_group)}</option>`
             ).join('');
 
             purchaseSelect.innerHTML = '<option value="">Select a voice...</option>' + options;

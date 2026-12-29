@@ -1,4 +1,11 @@
-"""SQLite persistence and clearly labelled example seed data."""
+"""SQLite persistence and clearly labelled example seed data.
+
+Open Voices catalogues English speech spoken with the accent of a specific
+ethnic group. Each catalogue entry ("voice") is one sample set: one country,
+ethnic group, speaker first language, gender and age group, holding three
+English clips (30 s, 1 min, 3 min). Only sets that are approved, consented and
+ID-verified are listed or sold.
+"""
 
 from __future__ import annotations
 
@@ -10,169 +17,142 @@ from typing import Any
 
 from app.renderer import ensure_sample_wav
 
-# Clearly labelled example seed voices spanning African languages and regions.
-EXAMPLE_VOICES: list[dict[str, Any]] = [
-    {
-        "id": "ov-yor-001",
-        "name": "Amina (Example Voice)",
-        "language": "Yoruba",
-        "language_code": "yo",
-        "dialect": "Lagos / Southwest",
-        "region": "West Africa",
-        "country": "Nigeria",
-        "city": "Lagos",
-        "latitude": 6.5244,
-        "longitude": 3.3792,
-        "gender": "Female",
-        "style": "Warm narration",
-        "description": "[Example Data] Consented studio-style Yoruba voice sample suitable for narration and educational scripts.",
-        "sample_phrase": "E kaabo si Open Voices, ile-ikawe ohun ti o ni aabo ati ifowosowopo.",
-        "licence_terms": "CC-BY-4.0-Commercial-Attribution (Example Prototype Licence)",
-        "price_per_minute_usdc": 0.25,
-        "sample_price_usdc": 0.50,
-        "base_pitch_hz": 215.0,
-    },
-    {
-        "id": "ov-swa-002",
-        "name": "Juma (Example Voice)",
-        "language": "Swahili",
-        "language_code": "sw",
-        "dialect": "Coastal / Kenyan",
-        "region": "East Africa",
-        "country": "Kenya",
-        "city": "Nairobi",
-        "latitude": -1.2921,
-        "longitude": 36.8219,
-        "gender": "Male",
-        "style": "Broadcast clear",
-        "description": "[Example Data] Clear East African Swahili voice for news, explainers, and community audio.",
-        "sample_phrase": "Karibu Open Voices, maktaba huru ya sauti zenye idhini kamili.",
-        "licence_terms": "CC-BY-4.0-Commercial-Attribution (Example Prototype Licence)",
-        "price_per_minute_usdc": 0.25,
-        "sample_price_usdc": 0.50,
-        "base_pitch_hz": 145.0,
-    },
-    {
-        "id": "ov-zul-003",
-        "name": "Nandi (Example Voice)",
-        "language": "Zulu",
-        "language_code": "zu",
-        "dialect": "KwaZulu-Natal",
-        "region": "Southern Africa",
-        "country": "South Africa",
-        "city": "Durban",
-        "latitude": -29.8587,
-        "longitude": 31.0218,
-        "gender": "Female",
-        "style": "Expressive storytelling",
-        "description": "[Example Data] Expressive isiZulu voice ideal for storytelling and cultural media.",
-        "sample_phrase": "Siyakwamukela ku-Open Voices, umtapo wamazwi avunyelwe.",
-        "licence_terms": "CC-BY-4.0-Commercial-Attribution (Example Prototype Licence)",
-        "price_per_minute_usdc": 0.25,
-        "sample_price_usdc": 0.50,
-        "base_pitch_hz": 205.0,
-    },
-    {
-        "id": "ov-amh-004",
-        "name": "Dawit (Example Voice)",
-        "language": "Amharic",
-        "language_code": "am",
-        "dialect": "Addis Ababa",
-        "region": "Horn of Africa",
-        "country": "Ethiopia",
-        "city": "Addis Ababa",
-        "latitude": 9.0192,
-        "longitude": 38.7525,
-        "gender": "Male",
-        "style": "Calm documentary",
-        "description": "[Example Data] Measured Amharic documentary voice sample with consented commercial rights.",
-        "sample_phrase": "Enquan wede Open Voices be-selam metu.",
-        "licence_terms": "CC-BY-4.0-Commercial-Attribution (Example Prototype Licence)",
-        "price_per_minute_usdc": 0.25,
-        "sample_price_usdc": 0.50,
-        "base_pitch_hz": 152.0,
-    },
-    {
-        "id": "ov-sna-005",
-        "name": "Tendai (Example Voice)",
-        "language": "Shona",
-        "language_code": "sn",
-        "dialect": "Zezuru / Harare",
-        "region": "Southern Africa",
-        "country": "Zimbabwe",
-        "city": "Harare",
-        "latitude": -17.8252,
-        "longitude": 31.0335,
-        "gender": "Male",
-        "style": "Conversational warm",
-        "description": "[Example Data] Natural chiShona voice sample for educational scripts and civic explainers.",
-        "sample_phrase": "Mauya kuOpen Voices, raibhurari yemanzwi akabvumirwa.",
-        "licence_terms": "CC-BY-4.0-Commercial-Attribution (Example Prototype Licence)",
-        "price_per_minute_usdc": 0.25,
-        "sample_price_usdc": 0.50,
-        "base_pitch_hz": 158.0,
-    },
-    {
-        "id": "ov-hau-006",
-        "name": "Zainab (Example Voice)",
-        "language": "Hausa",
-        "language_code": "ha",
-        "dialect": "Kano",
-        "region": "West Africa",
-        "country": "Nigeria",
-        "city": "Kano",
-        "latitude": 12.0022,
-        "longitude": 8.5920,
-        "gender": "Female",
-        "style": "Clear instructional",
-        "description": "[Example Data] Crisp Hausa instructional voice sample suitable for e-learning and audio guides.",
-        "sample_phrase": "Barka da zuwa Open Voices, dakin ajiyar muryoyi masu izini.",
-        "licence_terms": "CC-BY-4.0-Commercial-Attribution (Example Prototype Licence)",
-        "price_per_minute_usdc": 0.25,
-        "sample_price_usdc": 0.50,
-        "base_pitch_hz": 220.0,
-    },
-    {
-        "id": "ov-wol-007",
-        "name": "Moussa (Example Voice)",
-        "language": "Wolof",
-        "language_code": "wo",
-        "dialect": "Dakar",
-        "region": "West Africa",
-        "country": "Senegal",
-        "city": "Dakar",
-        "latitude": 14.7167,
-        "longitude": -17.4677,
-        "gender": "Male",
-        "style": "Friendly narrative",
-        "description": "[Example Data] Dakar Wolof voice sample for community radio and narrative content.",
-        "sample_phrase": "Dalal ak jamm ci Open Voices, kurel bu am sañ-sañ.",
-        "licence_terms": "CC-BY-4.0-Commercial-Attribution (Example Prototype Licence)",
-        "price_per_minute_usdc": 0.25,
-        "sample_price_usdc": 0.50,
-        "base_pitch_hz": 148.0,
-    },
-    {
-        "id": "ov-twi-008",
-        "name": "Efua (Example Voice)",
-        "language": "Twi (Akan)",
-        "language_code": "tw",
-        "dialect": "Asante",
-        "region": "West Africa",
-        "country": "Ghana",
-        "city": "Accra",
-        "latitude": 5.6037,
-        "longitude": -0.1870,
-        "gender": "Female",
-        "style": "Crisp studio",
-        "description": "[Example Data] Asante Twi studio voice sample for voiceovers and accessible audio.",
-        "sample_phrase": "Akwaaba ba Open Voices, nne nhoma a ewo kwan.",
-        "licence_terms": "CC-BY-4.0-Commercial-Attribution (Example Prototype Licence)",
-        "price_per_minute_usdc": 0.25,
-        "sample_price_usdc": 0.50,
-        "base_pitch_hz": 210.0,
-    },
+SCHEMA_VERSION = 2
+
+# Age groups in the full catalogue model. The pilot records adults only.
+AGE_GROUPS = ["child", "teen", "young-adult", "adult", "middle-age", "old"]
+ADULT_AGE_GROUPS = ["young-adult", "adult", "middle-age", "old"]
+GENDERS = ["female", "male"]
+
+# Clip lengths that make up one set.
+CLIP_LENGTHS = [("30s", 30.0), ("1min", 60.0), ("3min", 180.0)]
+
+BUYOUT_LICENCE_TERMS = (
+    "Open Voices buyout licence (prototype wording): a one-off payment grants the buyer "
+    "the licensed use of this English accent sample set or render. No ongoing payments "
+    "are due to any party. Final licence wording is pending business review."
+)
+
+# Opening of the English elicitation script "A Map of Voices" (project research, section 4.2).
+ELICITATION_SCRIPT_OPENING = (
+    "Hello, and welcome. My name is ______, and I'm speaking to you from ______. "
+    "Today I want to leave you with a simple idea: a map of voices is also a map of people. "
+    "Please sit with me for three short minutes."
+)
+
+# Pilot countries: Zambia, Zimbabwe, Botswana, Namibia; Kenya is the control.
+PILOT_COUNTRIES: dict[str, dict[str, Any]] = {
+    "ZM": {"country": "Zambia", "region": "Southern Africa", "city": "Lusaka", "lat": -15.3875, "lon": 28.3228, "pilot_role": "pilot"},
+    "ZW": {"country": "Zimbabwe", "region": "Southern Africa", "city": "Harare", "lat": -17.8252, "lon": 31.0335, "pilot_role": "pilot"},
+    "BW": {"country": "Botswana", "region": "Southern Africa", "city": "Gaborone", "lat": -24.6282, "lon": 25.9231, "pilot_role": "pilot"},
+    "NA": {"country": "Namibia", "region": "Southern Africa", "city": "Windhoek", "lat": -22.5609, "lon": 17.0658, "pilot_role": "pilot"},
+    "KE": {"country": "Kenya", "region": "Eastern Africa", "city": "Nairobi", "lat": -1.2921, "lon": 36.8219, "pilot_role": "control"},
+}
+
+# (iso, ethnic group as listed in african-ethnic-groups-full.csv, L1 ISO 639-3, L1 name, slug, gender, age group, status)
+# status: approved | pending_review | rejected
+_SEED_ROWS: list[tuple[str, str, str, str, str, str, str, str]] = [
+    ("ZM", "Bemba", "bem", "Bemba", "bemba", "female", "adult", "approved"),
+    ("ZM", "Bemba", "bem", "Bemba", "bemba", "male", "adult", "approved"),
+    ("ZM", "Tonga, Zambezi", "toi", "Tonga (Zambia)", "tonga", "female", "middle-age", "approved"),
+    ("ZM", "Tonga, Zambezi", "toi", "Tonga (Zambia)", "tonga", "male", "young-adult", "approved"),
+    ("ZM", "Lozi", "loz", "Lozi", "lozi", "female", "old", "approved"),
+    ("ZM", "Lozi", "loz", "Lozi", "lozi", "male", "adult", "pending_review"),
+    ("ZW", "Shona-Zezuru", "sna", "Shona", "shona", "female", "young-adult", "approved"),
+    ("ZW", "Shona-Zezuru", "sna", "Shona", "shona", "male", "adult", "approved"),
+    ("ZW", "Ndebele, Tabele", "nde", "Ndebele (Zimbabwe)", "ndebele", "female", "adult", "approved"),
+    ("ZW", "Ndebele, Tabele", "nde", "Ndebele (Zimbabwe)", "ndebele", "male", "middle-age", "approved"),
+    ("BW", "Tswana-Ngwato", "tsn", "Setswana", "tswana", "female", "adult", "approved"),
+    ("BW", "Tswana-Ngwato", "tsn", "Setswana", "tswana", "male", "old", "approved"),
+    ("BW", "Kalanga", "kck", "Kalanga", "kalanga", "female", "middle-age", "approved"),
+    ("BW", "Kalanga", "kck", "Kalanga", "kalanga", "male", "young-adult", "approved"),
+    ("NA", "Kwanyama, Oshiwambo", "kua", "Oshiwambo", "kwanyama", "female", "adult", "approved"),
+    ("NA", "Kwanyama, Oshiwambo", "kua", "Oshiwambo", "kwanyama", "male", "young-adult", "approved"),
+    ("NA", "Herero", "her", "Herero", "herero", "female", "old", "approved"),
+    ("NA", "Herero", "her", "Herero", "herero", "male", "adult", "approved"),
+    ("NA", "Nama, Khoekhoe", "naq", "Khoekhoe", "nama", "female", "middle-age", "approved"),
+    ("NA", "Nama, Khoekhoe", "naq", "Khoekhoe", "nama", "male", "adult", "rejected"),
+    ("KE", "Kikuyu", "kik", "Gikuyu", "kikuyu", "female", "adult", "approved"),
+    ("KE", "Kikuyu", "kik", "Gikuyu", "kikuyu", "male", "young-adult", "approved"),
+    ("KE", "Luo", "luo", "Luo", "luo", "female", "middle-age", "approved"),
+    ("KE", "Luo", "luo", "Luo", "luo", "male", "old", "approved"),
 ]
+
+SEED_DATE = "20261229"
+
+
+def _build_example_sets() -> list[dict[str, Any]]:
+    sets: list[dict[str, Any]] = []
+    counters: dict[str, int] = {}
+    for iso, group, l1_code, l1_name, slug, gender, age, status in _SEED_ROWS:
+        c = PILOT_COUNTRIES[iso]
+        sex = "f" if gender == "female" else "m"
+        counters[iso] = counters.get(iso, 0) + 1
+        seq = f"{counters[iso]:03d}"
+        city_slug = c["city"].lower()
+        tag = f"en-{iso}-x-{slug}-{sex}-{age}-{city_slug}"
+        sample_id = f"{tag}-{SEED_DATE}-{seq}"
+        approved = status == "approved"
+        age_label = age.replace("-", " ")
+        role = "control country" if c["pilot_role"] == "control" else "pilot country"
+        sets.append(
+            {
+                "id": sample_id,
+                "sample_id": sample_id,
+                "name": f"[Example] {group} English, {gender}, {age_label} ({c['country']})",
+                "spoken_language": "English",
+                "spoken_language_iso639_3": "eng",
+                "bcp47": f"en-{iso}",
+                "bcp47_private_use": tag,
+                "country": c["country"],
+                "country_iso3166": iso,
+                "region": c["region"],
+                "pilot_role": c["pilot_role"],
+                "ethnic_group": group,
+                "first_language": l1_name,
+                "first_language_iso639_3": l1_code,
+                "gender": gender,
+                "age_group": age,
+                "city": c["city"],
+                "latitude": c["lat"],
+                "longitude": c["lon"],
+                "description": (
+                    f"[Example Data] English spoken with a {group} accent from {c['country']} "
+                    f"({role}), {gender} speaker, {age_label}. Placeholder audio, not a real recording."
+                ),
+                "sample_phrase": ELICITATION_SCRIPT_OPENING,
+                "elicitation_script": "A Map of Voices (English elicitation script)",
+                "licence_terms": BUYOUT_LICENCE_TERMS,
+                "price_per_minute_usdc": 0.25,
+                "sample_price_usdc": 0.50,
+                "base_pitch_hz": 210.0 if gender == "female" else 125.0,
+                "consent_status": "recorded" if status != "rejected" else "recorded",
+                "id_verification_status": "verified" if approved else ("pending" if status == "pending_review" else "verified"),
+                "approval_status": status,
+                "provenance": {
+                    "example_data": True,
+                    "source": "Prototype seed data; no real speaker recorded",
+                    "ethnic_group_source": "african-ethnic-groups-full.csv (project research)",
+                    "recording_method": "Mobile field recorder app with ID verification (planned)",
+                    "elicitation_script": "A Map of Voices, English elicitation script",
+                    "consent_id": f"example-consent-{iso.lower()}-{seq}",
+                    "consent_model": "Buyout",
+                    "jurisdiction": "United Kingdom (UK GDPR)",
+                    "pilot_role": c["pilot_role"],
+                    "review": status,
+                },
+            }
+        )
+    return sets
+
+
+EXAMPLE_SAMPLE_SETS: list[dict[str, Any]] = _build_example_sets()
+
+# SQL condition: a set is listable/sellable only when approved, consented and ID-verified.
+LISTABLE_SQL = (
+    "approval_status = 'approved' AND consent_status = 'recorded' "
+    "AND id_verification_status = 'verified'"
+)
 
 
 def utc_now_iso() -> str:
@@ -187,147 +167,216 @@ def get_connection(db_path: Path) -> sqlite3.Connection:
     return conn
 
 
+SCHEMA_SQL = """
+CREATE TABLE IF NOT EXISTS users (
+    id TEXT PRIMARY KEY,
+    email TEXT UNIQUE NOT NULL,
+    display_name TEXT NOT NULL,
+    created_at TEXT NOT NULL
+);
+
+CREATE TABLE IF NOT EXISTS sessions (
+    token TEXT PRIMARY KEY,
+    user_id TEXT NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+    created_at TEXT NOT NULL
+);
+
+CREATE TABLE IF NOT EXISTS voices (
+    id TEXT PRIMARY KEY,
+    sample_id TEXT NOT NULL,
+    name TEXT NOT NULL,
+    spoken_language TEXT NOT NULL DEFAULT 'English',
+    spoken_language_iso639_3 TEXT NOT NULL DEFAULT 'eng',
+    bcp47 TEXT NOT NULL,
+    bcp47_private_use TEXT NOT NULL,
+    country TEXT NOT NULL,
+    country_iso3166 TEXT NOT NULL,
+    region TEXT NOT NULL,
+    pilot_role TEXT NOT NULL,
+    ethnic_group TEXT NOT NULL,
+    first_language TEXT NOT NULL,
+    first_language_iso639_3 TEXT NOT NULL,
+    gender TEXT NOT NULL,
+    age_group TEXT NOT NULL,
+    city TEXT NOT NULL,
+    latitude REAL NOT NULL,
+    longitude REAL NOT NULL,
+    description TEXT NOT NULL,
+    sample_phrase TEXT NOT NULL,
+    elicitation_script TEXT NOT NULL,
+    sample_audio_path TEXT NOT NULL,
+    sample_sha256 TEXT NOT NULL,
+    sample_duration_seconds REAL NOT NULL,
+    licence_terms TEXT NOT NULL,
+    price_per_minute_usdc REAL NOT NULL,
+    sample_price_usdc REAL NOT NULL,
+    base_pitch_hz REAL NOT NULL,
+    consent_status TEXT NOT NULL,
+    id_verification_status TEXT NOT NULL,
+    approval_status TEXT NOT NULL,
+    provenance_json TEXT NOT NULL,
+    is_example_data INTEGER NOT NULL DEFAULT 1
+);
+
+CREATE TABLE IF NOT EXISTS clips (
+    id TEXT PRIMARY KEY,
+    voice_id TEXT NOT NULL REFERENCES voices(id) ON DELETE CASCADE,
+    clip_length TEXT NOT NULL,
+    target_duration_seconds REAL NOT NULL,
+    audio_path TEXT NOT NULL,
+    sha256 TEXT NOT NULL,
+    duration_seconds REAL NOT NULL,
+    UNIQUE (voice_id, clip_length)
+);
+
+CREATE TABLE IF NOT EXISTS minute_balances (
+    user_id TEXT NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+    voice_id TEXT NOT NULL REFERENCES voices(id) ON DELETE CASCADE,
+    minutes_remaining REAL NOT NULL DEFAULT 0.0,
+    updated_at TEXT NOT NULL,
+    PRIMARY KEY (user_id, voice_id)
+);
+
+CREATE TABLE IF NOT EXISTS x402_payments (
+    id TEXT PRIMARY KEY,
+    resource_type TEXT NOT NULL,
+    resource_id TEXT NOT NULL,
+    payer_address TEXT NOT NULL,
+    network TEXT NOT NULL,
+    asset TEXT NOT NULL,
+    amount_usdc REAL NOT NULL,
+    amount_atomic TEXT NOT NULL,
+    tx_reference TEXT NOT NULL,
+    verify_mode TEXT NOT NULL,
+    raw_payload_json TEXT NOT NULL,
+    created_at TEXT NOT NULL
+);
+
+CREATE TABLE IF NOT EXISTS licences (
+    id TEXT PRIMARY KEY,
+    licence_type TEXT NOT NULL,
+    voice_id TEXT NOT NULL REFERENCES voices(id),
+    holder_id TEXT NOT NULL,
+    content_sha256 TEXT NOT NULL,
+    terms TEXT NOT NULL,
+    payment_ref TEXT NOT NULL,
+    metadata_json TEXT NOT NULL,
+    issued_at TEXT NOT NULL
+);
+
+CREATE TABLE IF NOT EXISTS renders (
+    id TEXT PRIMARY KEY,
+    user_id TEXT NOT NULL REFERENCES users(id),
+    voice_id TEXT NOT NULL REFERENCES voices(id),
+    script_text TEXT NOT NULL,
+    audio_path TEXT NOT NULL,
+    content_type TEXT NOT NULL,
+    duration_seconds REAL NOT NULL,
+    minutes_deducted REAL NOT NULL,
+    sha256_hash TEXT NOT NULL,
+    renderer_name TEXT NOT NULL,
+    licence_id TEXT NOT NULL REFERENCES licences(id),
+    created_at TEXT NOT NULL
+);
+"""
+
+
+def _migrate_if_needed(conn: sqlite3.Connection) -> None:
+    """Drop the pre-realignment prototype catalogue (generic example voices).
+
+    The old schema stored African-language example voices. Prototype catalogue,
+    licence, render and minute rows tied to those voices are discarded; user
+    accounts and sessions are kept.
+    """
+    version = conn.execute("PRAGMA user_version").fetchone()[0]
+    cols = {r[1] for r in conn.execute("PRAGMA table_info(voices)").fetchall()}
+    if cols and "ethnic_group" not in cols and version < SCHEMA_VERSION:
+        conn.execute("PRAGMA foreign_keys = OFF;")
+        for table in ("renders", "licences", "minute_balances", "clips", "voices"):
+            conn.execute(f"DROP TABLE IF EXISTS {table}")
+        conn.commit()
+        conn.execute("PRAGMA foreign_keys = ON;")
+
+
 def init_db(db_path: Path, audio_dir: Path) -> None:
     conn = get_connection(db_path)
     try:
-        conn.executescript(
-            """
-            CREATE TABLE IF NOT EXISTS users (
-                id TEXT PRIMARY KEY,
-                email TEXT UNIQUE NOT NULL,
-                display_name TEXT NOT NULL,
-                created_at TEXT NOT NULL
-            );
+        _migrate_if_needed(conn)
+        conn.executescript(SCHEMA_SQL)
 
-            CREATE TABLE IF NOT EXISTS sessions (
-                token TEXT PRIMARY KEY,
-                user_id TEXT NOT NULL REFERENCES users(id) ON DELETE CASCADE,
-                created_at TEXT NOT NULL
-            );
-
-            CREATE TABLE IF NOT EXISTS voices (
-                id TEXT PRIMARY KEY,
-                name TEXT NOT NULL,
-                language TEXT NOT NULL,
-                language_code TEXT NOT NULL,
-                dialect TEXT NOT NULL,
-                region TEXT NOT NULL,
-                country TEXT NOT NULL,
-                city TEXT NOT NULL,
-                latitude REAL NOT NULL,
-                longitude REAL NOT NULL,
-                gender TEXT NOT NULL,
-                style TEXT NOT NULL,
-                description TEXT NOT NULL,
-                sample_phrase TEXT NOT NULL,
-                sample_audio_path TEXT NOT NULL,
-                sample_sha256 TEXT NOT NULL,
-                sample_duration_seconds REAL NOT NULL,
-                licence_terms TEXT NOT NULL,
-                price_per_minute_usdc REAL NOT NULL,
-                sample_price_usdc REAL NOT NULL,
-                base_pitch_hz REAL NOT NULL,
-                is_example_data INTEGER NOT NULL DEFAULT 1
-            );
-
-            CREATE TABLE IF NOT EXISTS minute_balances (
-                user_id TEXT NOT NULL REFERENCES users(id) ON DELETE CASCADE,
-                voice_id TEXT NOT NULL REFERENCES voices(id) ON DELETE CASCADE,
-                minutes_remaining REAL NOT NULL DEFAULT 0.0,
-                updated_at TEXT NOT NULL,
-                PRIMARY KEY (user_id, voice_id)
-            );
-
-            CREATE TABLE IF NOT EXISTS x402_payments (
-                id TEXT PRIMARY KEY,
-                resource_type TEXT NOT NULL,
-                resource_id TEXT NOT NULL,
-                payer_address TEXT NOT NULL,
-                network TEXT NOT NULL,
-                asset TEXT NOT NULL,
-                amount_usdc REAL NOT NULL,
-                amount_atomic TEXT NOT NULL,
-                tx_reference TEXT NOT NULL,
-                verify_mode TEXT NOT NULL,
-                raw_payload_json TEXT NOT NULL,
-                created_at TEXT NOT NULL
-            );
-
-            CREATE TABLE IF NOT EXISTS licences (
-                id TEXT PRIMARY KEY,
-                licence_type TEXT NOT NULL,
-                voice_id TEXT NOT NULL REFERENCES voices(id),
-                holder_id TEXT NOT NULL,
-                content_sha256 TEXT NOT NULL,
-                terms TEXT NOT NULL,
-                payment_ref TEXT NOT NULL,
-                metadata_json TEXT NOT NULL,
-                issued_at TEXT NOT NULL
-            );
-
-            CREATE TABLE IF NOT EXISTS renders (
-                id TEXT PRIMARY KEY,
-                user_id TEXT NOT NULL REFERENCES users(id),
-                voice_id TEXT NOT NULL REFERENCES voices(id),
-                script_text TEXT NOT NULL,
-                audio_path TEXT NOT NULL,
-                content_type TEXT NOT NULL,
-                duration_seconds REAL NOT NULL,
-                minutes_deducted REAL NOT NULL,
-                sha256_hash TEXT NOT NULL,
-                renderer_name TEXT NOT NULL,
-                licence_id TEXT NOT NULL REFERENCES licences(id),
-                created_at TEXT NOT NULL
-            );
-            """
-        )
-
-        # Seed example voices idempotently
-        for v in EXAMPLE_VOICES:
-            wav_path, sha, dur = ensure_sample_wav(
-                audio_dir=audio_dir,
-                voice_id=v["id"],
-                sample_phrase=v["sample_phrase"],
-                language_code=v["language_code"],
-                base_pitch_hz=v["base_pitch_hz"],
-            )
+        for v in EXAMPLE_SAMPLE_SETS:
+            clip_rows = []
+            for clip_length, target in CLIP_LENGTHS:
+                clip_id = f"{v['id']}-{clip_length}"
+                wav_path, sha, dur = ensure_sample_wav(
+                    audio_dir=audio_dir,
+                    voice_id=clip_id,
+                    sample_phrase=v["sample_phrase"],
+                    language_code="eng",
+                    base_pitch_hz=v["base_pitch_hz"],
+                )
+                clip_rows.append((clip_id, v["id"], clip_length, target, str(wav_path), sha, dur))
+            preview = clip_rows[0]
             conn.execute(
                 """
                 INSERT OR IGNORE INTO voices (
-                    id, name, language, language_code, dialect, region, country, city,
-                    latitude, longitude, gender, style, description, sample_phrase,
-                    sample_audio_path, sample_sha256, sample_duration_seconds,
-                    licence_terms, price_per_minute_usdc, sample_price_usdc,
-                    base_pitch_hz, is_example_data
-                ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 1)
+                    id, sample_id, name, spoken_language, spoken_language_iso639_3, bcp47, bcp47_private_use,
+                    country, country_iso3166, region, pilot_role, ethnic_group, first_language,
+                    first_language_iso639_3, gender, age_group, city, latitude, longitude, description,
+                    sample_phrase, elicitation_script, sample_audio_path, sample_sha256,
+                    sample_duration_seconds, licence_terms, price_per_minute_usdc, sample_price_usdc,
+                    base_pitch_hz, consent_status, id_verification_status, approval_status,
+                    provenance_json, is_example_data
+                ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 1)
                 """,
                 (
-                    v["id"],
-                    v["name"],
-                    v["language"],
-                    v["language_code"],
-                    v["dialect"],
-                    v["region"],
-                    v["country"],
-                    v["city"],
-                    v["latitude"],
-                    v["longitude"],
-                    v["gender"],
-                    v["style"],
-                    v["description"],
-                    v["sample_phrase"],
-                    str(wav_path),
-                    sha,
-                    dur,
-                    v["licence_terms"],
-                    v["price_per_minute_usdc"],
-                    v["sample_price_usdc"],
-                    v["base_pitch_hz"],
+                    v["id"], v["sample_id"], v["name"], v["spoken_language"], v["spoken_language_iso639_3"],
+                    v["bcp47"], v["bcp47_private_use"], v["country"], v["country_iso3166"], v["region"],
+                    v["pilot_role"], v["ethnic_group"], v["first_language"], v["first_language_iso639_3"],
+                    v["gender"], v["age_group"], v["city"], v["latitude"], v["longitude"], v["description"],
+                    v["sample_phrase"], v["elicitation_script"], preview[4], preview[5], preview[6],
+                    v["licence_terms"], v["price_per_minute_usdc"], v["sample_price_usdc"], v["base_pitch_hz"],
+                    v["consent_status"], v["id_verification_status"], v["approval_status"],
+                    json.dumps(v["provenance"]),
                 ),
             )
+            for row in clip_rows:
+                conn.execute(
+                    """
+                    INSERT OR IGNORE INTO clips (
+                        id, voice_id, clip_length, target_duration_seconds, audio_path, sha256, duration_seconds
+                    ) VALUES (?, ?, ?, ?, ?, ?, ?)
+                    """,
+                    row,
+                )
+        conn.execute(f"PRAGMA user_version = {SCHEMA_VERSION}")
         conn.commit()
     finally:
         conn.close()
+
+
+def get_listable_voice(conn: sqlite3.Connection, voice_id: str) -> dict[str, Any] | None:
+    """Return a voice only if it is approved, consented and ID-verified."""
+    row = conn.execute(
+        f"SELECT * FROM voices WHERE id = ? AND {LISTABLE_SQL}", (voice_id,)
+    ).fetchone()
+    return row_to_dict(row)
+
+
+def get_clips(conn: sqlite3.Connection, voice_id: str) -> list[dict[str, Any]]:
+    order = "CASE clip_length WHEN '30s' THEN 1 WHEN '1min' THEN 2 ELSE 3 END"
+    rows = conn.execute(
+        f"SELECT * FROM clips WHERE voice_id = ? ORDER BY {order}", (voice_id,)
+    ).fetchall()
+    return [
+        {
+            "clip_length": r["clip_length"],
+            "target_duration_seconds": r["target_duration_seconds"],
+            "sha256": r["sha256"],
+            "preview_url": f"/api/v1/voices/{voice_id}/clips/{r['clip_length']}/preview",
+        }
+        for r in rows
+    ]
 
 
 def row_to_dict(row: sqlite3.Row | None) -> dict[str, Any] | None:
@@ -339,4 +388,9 @@ def row_to_dict(row: sqlite3.Row | None) -> dict[str, Any] | None:
             d["metadata"] = json.loads(d["metadata_json"])
         except json.JSONDecodeError:
             d["metadata"] = {}
+    if "provenance_json" in d and isinstance(d["provenance_json"], str):
+        try:
+            d["provenance"] = json.loads(d["provenance_json"])
+        except json.JSONDecodeError:
+            d["provenance"] = {}
     return d

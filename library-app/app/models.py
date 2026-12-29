@@ -24,24 +24,47 @@ class LoginResponse(BaseModel):
     auth_mode: str = "prototype-email-session"
 
 
+class ClipOut(BaseModel):
+    clip_length: str
+    target_duration_seconds: float
+    sha256: str
+    preview_url: str
+
+
 class VoiceOut(BaseModel):
+    """One sample set: English spoken with one ethnic group's accent."""
+
     id: str
+    sample_id: str
     name: str
-    language: str
-    language_code: str
-    dialect: str
-    region: str
+    spoken_language: str
+    spoken_language_iso639_3: str
+    bcp47: str
+    bcp47_private_use: str
     country: str
+    country_iso3166: str
+    region: str
+    pilot_role: str
+    ethnic_group: str
+    first_language: str
+    first_language_iso639_3: str
+    gender: str
+    age_group: str
     city: str
     latitude: float
     longitude: float
-    gender: str
-    style: str
     description: str
     sample_phrase: str
+    elicitation_script: str
     sample_duration_seconds: float
     sample_sha256: str
+    clips: list[ClipOut]
+    consent_status: str
+    id_verification_status: str
+    approval_status: str
+    provenance: dict[str, Any]
     licence_terms: str
+    licence_type: str = "buyout"
     price_per_minute_usdc: float
     sample_price_usdc: float
     is_example_data: bool = True
@@ -49,13 +72,18 @@ class VoiceOut(BaseModel):
 
 
 class RegionOut(BaseModel):
-    region: str
+    """Coverage of one country in the catalogue."""
+
     country: str
+    country_iso3166: str
+    region: str
+    pilot_role: str
     city: str
     latitude: float
     longitude: float
-    languages: list[str]
-    voice_count: int
+    ethnic_groups: list[str]
+    first_languages: list[str]
+    set_count: int
     voice_ids: list[str]
 
 
@@ -70,13 +98,14 @@ class MinutePurchaseRequest(BaseModel):
 class MinuteBalanceOut(BaseModel):
     voice_id: str
     voice_name: str
-    language: str
+    ethnic_group: str
+    country: str
     minutes_remaining: float
     updated_at: str
 
 
 class RenderRequest(BaseModel):
-    voice_id: str = Field(..., examples=["ov-yor-001"])
+    voice_id: str = Field(..., examples=["en-ZM-x-bemba-f-adult-lusaka-20261229-001"])
     script_text: str = Field(..., min_length=1, max_length=12000)
 
 
@@ -96,6 +125,8 @@ class RenderOut(BaseModel):
     id: str
     voice_id: str
     voice_name: str
+    rendered_language: str = "en"
+    accent: str
     script_text: str
     duration_seconds: float
     minutes_deducted: float
@@ -110,11 +141,14 @@ class RenderOut(BaseModel):
 
 class SamplePurchaseOut(BaseModel):
     voice_id: str
+    sample_id: str
     voice_name: str
-    language: str
+    ethnic_group: str
+    country: str
+    bcp47: str
+    clips: list[ClipOut]
     sample_url: str
     sample_sha256: str
-    sample_duration_seconds: float
     payment_ref: str
     network: str
     amount_usdc: float

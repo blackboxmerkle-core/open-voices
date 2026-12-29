@@ -20,9 +20,10 @@ from app.auth import (
     resolve_user,
 )
 from app.config import Settings, get_settings
-from app.database import get_connection, init_db, utc_now_iso
+from app.database import get_clips, get_connection, get_listable_voice, init_db, utc_now_iso
 from app.licensing import get_licence, issue_licence, list_licences_for_holder
 from app.mcp_server import handle_mcp_request, query_regions, query_voices
+from app.database import LISTABLE_SQL
 from app.models import (
     LicenceOut,
     LoginRequest,
@@ -47,24 +48,37 @@ from app.x402 import (
 APP_DIR = Path(__file__).resolve().parent
 
 
-def _voice_to_out(v: dict[str, Any]) -> VoiceOut:
+def _voice_to_out(v: dict[str, Any], conn) -> VoiceOut:
     return VoiceOut(
         id=v["id"],
+        sample_id=v["sample_id"],
         name=v["name"],
-        language=v["language"],
-        language_code=v["language_code"],
-        dialect=v["dialect"],
-        region=v["region"],
+        spoken_language=v["spoken_language"],
+        spoken_language_iso639_3=v["spoken_language_iso639_3"],
+        bcp47=v["bcp47"],
+        bcp47_private_use=v["bcp47_private_use"],
         country=v["country"],
+        country_iso3166=v["country_iso3166"],
+        region=v["region"],
+        pilot_role=v["pilot_role"],
+        ethnic_group=v["ethnic_group"],
+        first_language=v["first_language"],
+        first_language_iso639_3=v["first_language_iso639_3"],
+        gender=v["gender"],
+        age_group=v["age_group"],
         city=v["city"],
         latitude=v["latitude"],
         longitude=v["longitude"],
-        gender=v["gender"],
-        style=v["style"],
         description=v["description"],
         sample_phrase=v["sample_phrase"],
+        elicitation_script=v["elicitation_script"],
         sample_duration_seconds=v["sample_duration_seconds"],
         sample_sha256=v["sample_sha256"],
+        clips=get_clips(conn, v["id"]),
+        consent_status=v["consent_status"],
+        id_verification_status=v["id_verification_status"],
+        approval_status=v["approval_status"],
+        provenance=v.get("provenance", {}),
         licence_terms=v["licence_terms"],
         price_per_minute_usdc=v["price_per_minute_usdc"],
         sample_price_usdc=v["sample_price_usdc"],
@@ -84,8 +98,10 @@ def create_app() -> FastAPI:
         title="Open Voices Library App",
         version="0.1.0",
         description=(
-            "Standalone Open Voices Library App prototype: search consented voices by language, "
-            "explore covered regions on a map, buy rendering minutes per voice, render pasted scripts, "
+            "Standalone Open Voices Library App prototype: a catalogue of English speech spoken with the "
+            "accent of specific ethnic groups. Search by the speaker's first language, country, ethnic group, "
+            "gender and age group, explore country coverage on a map, buy rendering minutes per voice, "
+            "render pasted English scripts, "
             "and purchase voice samples & licences via REST API, MCP, and x402 (USDC on Base Sepolia testnet)."
         ),
         lifespan=lifespan,
@@ -188,33 +204,60 @@ def create_app() -> FastAPI:
     # ── Catalogue & Regions ─────────────────────────────────────────────
     @app.get("/api/v1/voices", response_model=list[VoiceOut], tags=["catalogue"])
     def list_voices(
-        language: str | None = Query(default=None, description="Filter by language name or ISO code"),
-        region: str | None = Query(default=None, description="Filter by region, country, or city"),
+        language: str | None = Query(default=None, description="Speaker's first language: name or ISO 639-3 code (e.g. Bemba, bem)"),
+        country: str | None = Query(default=None, description="Country name or ISO 3166-1 alpha-2 code (e.g. Zambia, ZM)"),
+        ethnic_group: str | None = Query(default=None, description="Ethnic group (e.g. Bemba, Kikuyu)"),
+        gender: str | None = Query(default=None, description="female or male"),
+        age_group: str | None = Query(default=None, description="child, teen, young-adult, adult, middle-age or old"),
+        region: str | None = Query(default=None, description="UN region or country (alias)"),
         q: str | None = Query(default=None, description="Free-text search"),
         conn=Depends(get_db),
     ):
-        rows = query_voices(conn, language=language, region=region, query=q)
-        return [_voice_to_out(r) for r in rows]
+        """List approved sample sets of English spoken with an ethnic group's accent."""
+        rows = query_voices(
+            conn,
+            language=language,
+            country=country,
+            ethnic_group=ethnic_group,
+            gender=gender,
+            age_group=age_group,
+            region=region,
+            query=q,
+        )
+        return [_voice_to_out(r, conn) for r in rows]
 
     @app.get("/api/v1/voices/{voice_id}", response_model=VoiceOut, tags=["catalogue"])
     def get_voice(voice_id: str, conn=Depends(get_db)):
-        row = conn.execute("SELECT * FROM voices WHERE id = ?", (voice_id,)).fetchone()
+        row = get_listable_voice(conn, voice_id)
         if row is None:
-            raise HTTPException(status_code=404, detail="Voice not found.")
-        return _voice_to_out(dict(row))
+            raise HTTPException(status_code=404, detail="Sample set not found or not approved.")
+        return _voice_to_out(row, conn)
 
     @app.get("/api/v1/voices/{voice_id}/preview", tags=["catalogue"])
     def voice_preview(voice_id: str, conn=Depends(get_db)):
-        row = conn.execute("SELECT sample_audio_path FROM voices WHERE id = ?", (voice_id,)).fetchone()
+        row = get_listable_voice(conn, voice_id)
         if row is None:
-            raise HTTPException(status_code=404, detail="Voice not found.")
+            raise HTTPException(status_code=404, detail="Sample set not found or not approved.")
         path = Path(row["sample_audio_path"])
         if not path.exists():
             raise HTTPException(status_code=404, detail="Sample preview audio missing.")
         return FileResponse(path, media_type="audio/wav", filename=f"{voice_id}-preview.wav")
 
+    @app.get("/api/v1/voices/{voice_id}/clips/{clip_length}/preview", tags=["catalogue"])
+    def clip_preview(voice_id: str, clip_length: str, conn=Depends(get_db)):
+        if get_listable_voice(conn, voice_id) is None:
+            raise HTTPException(status_code=404, detail="Sample set not found or not approved.")
+        row = conn.execute(
+            "SELECT audio_path FROM clips WHERE voice_id = ? AND clip_length = ?",
+            (voice_id, clip_length),
+        ).fetchone()
+        if row is None or not Path(row["audio_path"]).exists():
+            raise HTTPException(status_code=404, detail="Clip not found. Use 30s, 1min or 3min.")
+        return FileResponse(row["audio_path"], media_type="audio/wav", filename=f"{voice_id}-{clip_length}-preview.wav")
+
     @app.get("/api/v1/regions", response_model=list[RegionOut], tags=["catalogue"])
     def list_regions(conn=Depends(get_db)):
+        """Catalogue coverage by country and region (approved sets only)."""
         return [RegionOut(**r) for r in query_regions(conn)]
 
     # ── Rendering Minutes (Per Voice) ───────────────────────────────────
@@ -225,11 +268,11 @@ def create_app() -> FastAPI:
     ):
         rows = conn.execute(
             """
-            SELECT mb.voice_id, v.name AS voice_name, v.language, mb.minutes_remaining, mb.updated_at
+            SELECT mb.voice_id, v.name AS voice_name, v.ethnic_group, v.country, mb.minutes_remaining, mb.updated_at
             FROM minute_balances mb
             JOIN voices v ON v.id = mb.voice_id
             WHERE mb.user_id = ?
-            ORDER BY v.language ASC, v.name ASC
+            ORDER BY v.country ASC, v.ethnic_group ASC, v.name ASC
             """,
             (user["id"],),
         ).fetchall()
@@ -246,9 +289,9 @@ def create_app() -> FastAPI:
         conn=Depends(get_db),
     ):
         settings = get_settings()
-        voice = conn.execute("SELECT * FROM voices WHERE id = ?", (voice_id,)).fetchone()
+        voice = get_listable_voice(conn, voice_id)
         if voice is None:
-            raise HTTPException(status_code=404, detail="Voice not found.")
+            raise HTTPException(status_code=404, detail="Sample set not found or not approved.")
 
         total_usdc = round(float(voice["price_per_minute_usdc"]) * body.minutes, 6)
         raw_payment = x_payment or payment_signature
@@ -256,7 +299,7 @@ def create_app() -> FastAPI:
         if body.checkout_mode == "x402" or raw_payment is not None:
             req = PaymentRequirement(
                 resource=f"/api/v1/voices/{voice_id}/minutes/purchase",
-                description=f"Purchase {body.minutes} rendering minute(s) for {voice['name']} ({voice['language']})",
+                description=f"Purchase {body.minutes} rendering minute(s) for {voice['name']} ({voice['ethnic_group']} English, {voice['country']})",
                 amount_usdc=total_usdc,
                 amount_atomic=str(int(round(total_usdc * 1_000_000))),
                 network=settings.x402_network,
@@ -326,9 +369,9 @@ def create_app() -> FastAPI:
         conn=Depends(get_db),
     ):
         settings = get_settings()
-        voice = conn.execute("SELECT * FROM voices WHERE id = ?", (body.voice_id,)).fetchone()
+        voice = get_listable_voice(conn, body.voice_id)
         if voice is None:
-            raise HTTPException(status_code=404, detail="Voice not found.")
+            raise HTTPException(status_code=404, detail="Sample set not found or not approved.")
 
         bal_row = conn.execute(
             "SELECT minutes_remaining FROM minute_balances WHERE user_id = ? AND voice_id = ?",
@@ -345,7 +388,7 @@ def create_app() -> FastAPI:
         result = renderer.render(
             script_text=body.script_text,
             voice_id=voice["id"],
-            language_code=voice["language_code"],
+            language_code="eng",
             base_pitch_hz=float(voice["base_pitch_hz"]),
         )
         minutes_needed = round(result.duration_seconds / 60.0, 4)
@@ -389,6 +432,10 @@ def create_app() -> FastAPI:
                 "duration_seconds": result.duration_seconds,
                 "renderer_name": result.renderer_name,
                 "is_stub_renderer": result.is_stub,
+                "rendered_language": "en",
+                "accent": f"{voice['ethnic_group']} English ({voice['country']})",
+                "sample_id": voice["sample_id"],
+                "licence_model": "buyout",
                 "user_email": user["email"],
             },
         )
@@ -422,6 +469,7 @@ def create_app() -> FastAPI:
             id=render_id,
             voice_id=voice["id"],
             voice_name=voice["name"],
+            accent=f"{voice['ethnic_group']} English ({voice['country']})",
             script_text=body.script_text,
             duration_seconds=result.duration_seconds,
             minutes_deducted=minutes_needed,
@@ -441,7 +489,7 @@ def create_app() -> FastAPI:
     ):
         rows = conn.execute(
             """
-            SELECT r.*, v.name AS voice_name, COALESCE(mb.minutes_remaining, 0.0) AS minutes_remaining
+            SELECT r.*, v.name AS voice_name, v.ethnic_group, v.country, COALESCE(mb.minutes_remaining, 0.0) AS minutes_remaining
             FROM renders r
             JOIN voices v ON v.id = r.voice_id
             LEFT JOIN minute_balances mb ON mb.user_id = r.user_id AND mb.voice_id = r.voice_id
@@ -458,6 +506,7 @@ def create_app() -> FastAPI:
                     id=r["id"],
                     voice_id=r["voice_id"],
                     voice_name=r["voice_name"],
+                    accent=f"{r['ethnic_group']} English ({r['country']})",
                     script_text=r["script_text"],
                     duration_seconds=r["duration_seconds"],
                     minutes_deducted=r["minutes_deducted"],
@@ -493,14 +542,14 @@ def create_app() -> FastAPI:
         conn=Depends(get_db),
     ):
         settings = get_settings()
-        voice = conn.execute("SELECT * FROM voices WHERE id = ?", (voice_id,)).fetchone()
+        voice = get_listable_voice(conn, voice_id)
         if voice is None:
-            raise HTTPException(status_code=404, detail="Voice not found.")
+            raise HTTPException(status_code=404, detail="Sample set not found or not approved.")
 
         price = float(voice["sample_price_usdc"])
         req = PaymentRequirement(
             resource=f"/api/v1/voices/{voice_id}/sample/purchase",
-            description=f"Open Voices sample & licence: {voice['name']} ({voice['language']})",
+            description=f"Open Voices sample & licence: {voice['name']} ({voice['ethnic_group']} English, {voice['country']})",
             amount_usdc=price,
             amount_atomic=str(int(round(price * 1_000_000))),
             network=settings.x402_network,
@@ -541,16 +590,21 @@ def create_app() -> FastAPI:
                 "tx_reference": payment.tx_reference,
                 "amount_usdc": payment.amount_usdc,
                 "payer": payment.payer_address,
+                "sample_id": voice["sample_id"],
+                "licence_model": "buyout",
             },
         )
         attach_payment_response_header(response, payment)
         return SamplePurchaseOut(
             voice_id=voice["id"],
+            sample_id=voice["sample_id"],
             voice_name=voice["name"],
-            language=voice["language"],
+            ethnic_group=voice["ethnic_group"],
+            country=voice["country"],
+            bcp47=voice["bcp47"],
+            clips=get_clips(conn, voice["id"]),
             sample_url=f"/api/v1/voices/{voice['id']}/sample?licence_id={licence['id']}",
             sample_sha256=voice["sample_sha256"],
-            sample_duration_seconds=voice["sample_duration_seconds"],
             payment_ref=payment.payment_id,
             network=payment.network,
             amount_usdc=payment.amount_usdc,
@@ -564,9 +618,9 @@ def create_app() -> FastAPI:
         conn=Depends(get_db),
     ):
         settings = get_settings()
-        voice = conn.execute("SELECT * FROM voices WHERE id = ?", (voice_id,)).fetchone()
+        voice = get_listable_voice(conn, voice_id)
         if voice is None:
-            raise HTTPException(status_code=404, detail="Voice not found.")
+            raise HTTPException(status_code=404, detail="Sample set not found or not approved.")
 
         if licence_id:
             lic = get_licence(conn, licence_id)
@@ -577,7 +631,7 @@ def create_app() -> FastAPI:
         price = float(voice["sample_price_usdc"])
         req = PaymentRequirement(
             resource=f"/api/v1/voices/{voice_id}/sample/purchase",
-            description=f"Open Voices sample & licence: {voice['name']} ({voice['language']})",
+            description=f"Open Voices sample & licence: {voice['name']} ({voice['ethnic_group']} English, {voice['country']})",
             amount_usdc=price,
             amount_atomic=str(int(round(price * 1_000_000))),
             network=settings.x402_network,

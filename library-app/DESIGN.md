@@ -1,175 +1,214 @@
-# Open Voices Library App — Standalone Design Document
+# Open Voices Library App — Design Document
 
----
+## 1. What Open Voices Is
 
-## 1. Overview & Standalone Boundary
+Open Voices is a service where users buy specific ethnic audio voice samples to license authentic accents from countries and regions. The samples are **English spoken with the accent of each ethnic group**, not recordings in African languages. The differentiator is precise, authentic samples; the moat is the data.
 
-The **Open Voices Library App** is a standalone web application and agent portal designed to catalogue, explore, license, and render consented voice profiles representing diverse regional languages, accents, and tones. 
+The full catalogue model covers every ethnic group in each African country, both genders, and six age groups (child, teen, young adult, adult, middle age, old). Each category (group × gender × age group) is a **set of three English clips: short 30 s, medium 1 min and long 3 min**. Recordings are made in a mobile app with ID verification, so only approved recordings are submitted.
 
-### What the App Does
-* **Voice Catalogue & Regional Map:** Displays a searchable, filterable catalogue of consented voices, backed by a geographic coverage map plotting voices by regional coordinates.
-* **Voice Rendering Minutes:** Manages per-voice rendering minute balances, tracking available capacity for script synthesis.
-* **Single-Voice Script Rendering:** Allows users and AI agents to submit custom text scripts and render them into synthetic audio using a pluggable text-to-speech (TTS) rendering architecture.
-* **Direct Agent Access & Payments:** Provides programmatic access via a built-in Model Context Protocol (MCP) server, a standard REST API, and integrated **x402 USDC on Base** micropayments for voice samples and commercial script licences.
+The **Open Voices Library App** is the standalone, server-hosted catalogue for these sample sets. This document describes the current prototype and matches the code in this folder.
 
-### Standalone Boundary
-This application is **100% standalone**. It does not depend on, communicate with, or import components from external applications or companion applications. All voice records, audio assets, user accounts, minute balances, and licensing records are self-contained within the application's local database and storage directory.
+### What the prototype does
+* **Login:** email login that creates a session (prototype, no password).
+* **Catalogue and search:** approved sample sets of ethnic-group English accents. Search by the **speaker's first language**, and filter by country, ethnic group, gender and age group, plus free text.
+* **Coverage map:** a Leaflet map with one marker per country, showing the region, pilot role, ethnic groups, speakers' first languages and number of approved sets.
+* **Rendering minutes:** users buy rendering minutes against a chosen voice (sample set).
+* **Script rendering:** users paste an English script and render it in the selected voice's accent. The prototype renderer produces placeholder tones, not speech.
+* **Agent access:** a REST API, an MCP server, and x402 purchases in USDC on Base (Sepolia testnet) for agents that want samples and licences.
+
+### Standalone boundary
+The library app is fully standalone. It does not depend on the field recorder app, the Open Voices service or the website. All records and audio live in its own SQLite database and storage folder.
+
+### Licensing, jurisdiction and data protection
+* Licences are **buyouts**: a one-off payment, with no ongoing payments to any party. The prototype licence text is placeholder wording pending business review.
+* The operator is a UK business, so **UK GDPR** applies. Voiceprints (biometric data used for identification) and ethnic origin are special-category data, which shapes how consent, ID verification and provenance must be handled when real recordings arrive.
 
 ---
 
 ## 2. Architecture (Prototype)
 
-The prototype is engineered as a monolithic Python application designed for straightforward deployment, local testing, and inspection.
-
-### Technology Stack
-* **Web Framework & API:** FastAPI (handling both HTML UI routes and REST endpoints).
-* **Database:** SQLite accessed directly through Python's `sqlite3` module (`app/database.py`).
-* **Frontend UI:** Server-side rendered Jinja2 templates using inline CSS and Leaflet.js (OpenStreetMap tiles) for the interactive regional coverage map.
-* **Audio Storage:** Local filesystem (`./data/audio/`) storing generated sample clips and rendered script outputs.
-* **Rendering Engine:** Pluggable `VoiceRenderer` abstract base class.
-* **Agent Integration:** Built-in Model Context Protocol (MCP) server supporting both HTTP POST (`/mcp`) and `stdio` transports.
-
-### ASCII Architecture Diagram
+* **Web framework and API:** FastAPI.
+* **Database:** SQLite via Python's `sqlite3` module (`app/database.py`).
+* **Web UI:** Jinja2 template (`app/templates/index.html`) with Leaflet.js and OpenStreetMap tiles.
+* **Audio storage:** local folder (`./data/audio/`) for placeholder clip WAVs and rendered output.
+* **Rendering:** pluggable `VoiceRenderer` interface with `StubWavRenderer`.
+* **MCP:** built in, over HTTP (`POST /mcp`) and stdio (`python -m app.mcp_server`).
 
 ```
  +-------------------------------------------------------------------+
  |                      Open Voices Library App                      |
- |                                                                   |
  |  +------------------+    +------------------+    +-------------+  |
  |  |  Jinja2 + HTML   |    |    REST API      |    |  MCP Server |  |
  |  |  Leaflet.js Map  |    |  (FastAPI /docs) |    | (HTTP/stdio)|  |
  |  +--------+---------+    +--------+---------+    +------+------+  |
- |           |                       |                     |         |
  |           +-----------------------+---------------------+         |
- |                                   |                               |
  |                    +--------------v--------------+                |
  |                    |    FastAPI Core Services    |                |
  |                    +--------------+--------------+                |
- |                                   |                               |
  |         +-------------------------+-------------------------+     |
- |         |                         |                         |     |
  |  +------v------+           +------v------+           +------v---+ |
  |  | SQLite DB   |           | Local Audio |           | Pluggable| |
- |  | (Data Store)|           | Storage     |           | Renderer | |
+ |  | voices,     |           | clip WAVs,  |           | Renderer | |
+ |  | clips, ...  |           | renders     |           |          | |
  |  +-------------+           +-------------+           +----------+ |
- |                                                                   |
  +-------------------------------------------------------------------+
 ```
 
 ---
 
-## 3. Core Capabilities & Data Model
+## 3. Data Model
 
-### Users & Sessions
+### Users and sessions
 * `users`: `id`, `email`, `display_name`, `created_at`.
 * `sessions`: `token`, `user_id`, `created_at`.
-* Prototype login accepts an email address with no password or verification, and issues a session cookie or Bearer token.
 
-### Voices & Example Seed Data
-The application seeds **8 example voices**, each marked `is_example_data`. These are placeholders, not real speakers.
+### Sample sets (`voices`)
+Each row is one sample set, which the API calls a "voice": English spoken with one ethnic group's accent, by one gender and age group.
 
-| ID | Voice | Language | Region | Location |
-| :--- | :--- | :--- | :--- | :--- |
-| `ov-yor-001` | Amina | Yoruba | West Africa | Lagos, Nigeria |
-| `ov-swa-002` | Juma | Swahili | East Africa | Nairobi, Kenya |
-| `ov-zul-003` | Nandi | Zulu | Southern Africa | Durban, South Africa |
-| `ov-amh-004` | Dawit | Amharic | Horn of Africa | Addis Ababa, Ethiopia |
-| `ov-sna-005` | Tendai | Shona | Southern Africa | Harare, Zimbabwe |
-| `ov-hau-006` | Zainab | Hausa | West Africa | Kano, Nigeria |
-| `ov-wol-007` | Moussa | Wolof | West Africa | Dakar, Senegal |
-| `ov-twi-008` | Efua | Twi (Akan) | West Africa | Accra, Ghana |
+| Field | Meaning |
+| :--- | :--- |
+| `id`, `sample_id` | Public sample ID in the research format `en-{ISO3166}-x-{group slug}-{sex}-{age group}-{locality}-{yyyymmdd}-{seq}`, e.g. `en-ZM-x-bemba-f-adult-lusaka-20261229-001` |
+| `spoken_language`, `spoken_language_iso639_3` | Always `English` / `eng` |
+| `bcp47` | Interoperable BCP 47 tag, `en-{ISO 3166-1 alpha-2}`, e.g. `en-ZM` |
+| `bcp47_private_use` | BCP 47 tag with the `x-` private-use extension for group, sex, age group and locality, e.g. `en-ZM-x-bemba-f-adult-lusaka` |
+| `country`, `country_iso3166` | Country name and ISO 3166-1 alpha-2 code |
+| `region` | UN region, e.g. `Southern Africa` |
+| `pilot_role` | `pilot` or `control` |
+| `ethnic_group` | Ethnic group name as listed in the project ethnic-groups table |
+| `first_language`, `first_language_iso639_3` | Speaker's first language and its ISO 639-3 code |
+| `gender` | `female` or `male` |
+| `age_group` | `child`, `teen`, `young-adult`, `adult`, `middle-age` or `old` (seed uses adult groups only) |
+| `city`, `latitude`, `longitude` | Locality used in the ID and for the map marker |
+| `sample_phrase`, `elicitation_script` | Opening of the English elicitation script "A Map of Voices" |
+| `consent_status`, `id_verification_status`, `approval_status` | Consent, ID verification and review status |
+| `provenance_json` | Provenance record (example flag, source, ethnic-group source, recording method, consent ID, consent model, jurisdiction, pilot role, review) |
+| `licence_terms` | Buyout licence wording (prototype) |
+| `price_per_minute_usdc`, `sample_price_usdc` | Placeholder prices |
+| `is_example_data` | `1` for all seed rows |
 
-Each voice stores language, language code, dialect, region, country, city, coordinates, gender, style, description, sample details, licence terms and prices.
+**Listing rule:** a set is listed, previewable, purchasable and renderable only when `approval_status = 'approved'`, `consent_status = 'recorded'` and `id_verification_status = 'verified'`. Otherwise the API returns 404 and MCP tools report the set as not found or not approved.
 
-### Search and Map
-* Voices can be searched by language name or code, region and free text.
-* The Leaflet map shows the regions covered, using the coordinates stored on each voice.
+### Clips (`clips`)
+Each set has three rows: `clip_length` `30s`, `1min` and `3min`, with `target_duration_seconds` 30, 60 and 180. In the prototype each clip is a short placeholder tone WAV; the target length is metadata.
 
-### Per-Voice Rendering Minute Balances
-* `minute_balances` holds `minutes_remaining` for each user and voice pair.
-* Users buy minutes for a chosen voice through `POST /api/v1/voices/{voice_id}/minutes/purchase`, using either the x402 flow or the prototype stub checkout.
+### Other tables
+* `minute_balances`: rendering minutes per user and voice.
+* `x402_payments`: recorded x402 payments.
+* `licences`: `id`, `licence_type` (`sample` or `render`), `voice_id`, `holder_id`, `content_sha256`, `terms`, `payment_ref`, `metadata_json` (includes `licence_model: buyout`), `issued_at`.
+* `renders`: rendered scripts with duration, minutes deducted, SHA-256 and licence.
 
-### Single-Voice Script Rendering
-* A logged-in user pastes a script and renders it with a chosen voice through `POST /api/v1/renders`.
-* `VoiceRenderer.render(script_text, voice_id, language_code, base_pitch_hz)` returns a `RenderResult` with the audio bytes, duration and SHA-256 hash.
-* `StubWavRenderer` estimates duration at about 150 words per minute (between 2 and 120 seconds) and produces a placeholder tone of up to 12 seconds. It does not produce speech.
-* The estimated duration is deducted from the user's balance for that voice, and the render is stored in `renders`.
+### Schema migration
+On start-up, a database created by the earlier prototype (generic example voices, no `ethnic_group` column) has its catalogue, clip, minute, licence and render tables dropped and recreated with the new schema. User accounts and sessions are kept.
 
-### Licensing
-A licence record is issued for sample purchases and for renders. `licences` stores `id`, `licence_type`, `voice_id`, `holder_id`, `content_sha256`, `terms`, `payment_ref`, `metadata_json` and `issued_at`.
+### Example seed data
+24 clearly labelled example sets (`[Example]` names, `is_example_data: true`) for the pilot countries, using real ethnic groups from the project ethnic-groups table. 22 are approved and listed; one is `pending_review` and one is `rejected`, to exercise the listing rule. Adult age groups only.
+
+| Country | Role | Ethnic groups (first language, ISO 639-3) |
+| :--- | :--- | :--- |
+| Zambia | Pilot | Bemba (Bemba, `bem`), Tonga, Zambezi (Tonga (Zambia), `toi`), Lozi (Lozi, `loz`) |
+| Zimbabwe | Pilot | Shona-Zezuru (Shona, `sna`), Ndebele, Tabele (Ndebele (Zimbabwe), `nde`) |
+| Botswana | Pilot | Tswana-Ngwato (Setswana, `tsn`), Kalanga (Kalanga, `kck`) |
+| Namibia | Pilot | Kwanyama, Oshiwambo (Oshiwambo, `kua`), Herero (Herero, `her`), Nama, Khoekhoe (Khoekhoe, `naq`) |
+| Kenya | Control | Kikuyu (Gikuyu, `kik`), Luo (Luo, `luo`) |
 
 ---
 
-## 4. Agent Access: REST API, MCP Server & x402 Payments
+## 4. Features
 
-### REST API & OpenAPI
+### Search
+`GET /api/v1/voices` accepts `language` (speaker's first language, name or ISO 639-3), `country` (name or ISO 3166-1 alpha-2), `ethnic_group`, `gender`, `age_group`, `region` (UN region or country) and `q` (free text). The web UI has the same filters. The MCP `search_voices` tool takes the same arguments.
+
+### Coverage map
+`GET /api/v1/regions` returns one entry per country with approved sets: country, ISO code, region, pilot role, coordinates, ethnic groups, first languages, set count and set IDs. The map draws one marker per country.
+
+### Rendering minutes
+`POST /api/v1/voices/{voice_id}/minutes/purchase` adds minutes for one voice, through the prototype stub checkout or x402. `GET /api/v1/minutes` lists the user's balances.
+
+### Script rendering
+`POST /api/v1/renders` renders the pasted script with the chosen voice. Rendering is meant to produce **English speech in the selected voice's ethnic-group accent**; the response reports `rendered_language: "en"` and an `accent` such as `Bemba English (Zambia)`. `StubWavRenderer` estimates duration at about 150 words per minute (2 to 120 seconds) and writes a placeholder tone of up to 12 seconds. Minutes are deducted from the balance for that voice and a render licence is issued.
+
+### Licensing
+Sample purchases and renders issue licence records with the buyout terms and the SHA-256 of the audio.
+
+---
+
+## 5. Agent Access: REST API, MCP and x402
+
+### REST API
 OpenAPI documentation is at `/docs`.
 
 | Area | Endpoints |
 | :--- | :--- |
 | System | `GET /health` |
 | Auth | `POST /api/v1/auth/login`, `POST /api/v1/auth/logout`, `GET /api/v1/auth/me` |
-| Catalogue | `GET /api/v1/voices`, `GET /api/v1/voices/{voice_id}`, `GET /api/v1/voices/{voice_id}/preview`, `GET /api/v1/regions` |
+| Catalogue | `GET /api/v1/voices`, `GET /api/v1/voices/{voice_id}`, `GET /api/v1/voices/{voice_id}/preview`, `GET /api/v1/voices/{voice_id}/clips/{clip_length}/preview`, `GET /api/v1/regions` |
 | Minutes | `GET /api/v1/minutes`, `POST /api/v1/voices/{voice_id}/minutes/purchase` |
 | Renders | `POST /api/v1/renders`, `GET /api/v1/renders`, `GET /api/v1/renders/{render_id}/audio` |
 | Samples | `POST /api/v1/voices/{voice_id}/sample/purchase`, `GET /api/v1/voices/{voice_id}/sample` |
 | Licences | `GET /api/v1/licences`, `GET /api/v1/licences/{licence_id}` |
 | x402 | `GET /api/v1/x402/config` |
 
-### Model Context Protocol (MCP) Server
-Available over HTTP (`POST /mcp`) and `stdio` (`python -m app.mcp_server`).
-1. `search_voices`: search by language, region or free text.
-2. `list_regions`: list covered regions with coordinates, languages and voice counts.
-3. `get_voice_sample`: inspect a sample's metadata, hash, licence terms and payment requirements.
-4. `purchase_voice_licence`: buy a sample and receive a licence using an x402 payment header.
-5. `verify_licence`: look up an issued licence by ID.
+### MCP server
+1. `search_voices`: search approved sets by first language, country, ethnic group, gender, age group or free text.
+2. `list_regions`: coverage by country and region.
+3. `get_voice_sample`: inspect an approved set, its three clips, hashes, buyout terms and x402 requirements.
+4. `purchase_voice_licence`: buy a buyout licence for an approved set with an x402 payment header.
+5. `verify_licence`: look up an issued licence.
 
-### x402 USDC on Base Sepolia Integration
-Configured for the Base Sepolia testnet. See [`README.md`](./README.md) for the full environment variable list.
-* `X402_NETWORK`: `eip155:84532`
-* `X402_USDC_ASSET`: `0x036CbD53842c5426634e7929541eC2318f3dCF7e`
-* `X402_PAY_TO`: receiving address (placeholder by default)
-* `X402_SAMPLE_PRICE_USDC`: `0.50` and `X402_MINUTE_PRICE_USDC`: `0.25` (placeholder prices)
+### x402 USDC on Base Sepolia
+* `X402_NETWORK`: `eip155:84532` (Base Sepolia testnet)
+* `X402_SAMPLE_PRICE_USDC`: `0.50`; `X402_MINUTE_PRICE_USDC`: `0.25` (placeholder prices)
 * `X402_VERIFY_MODE`: `prototype` (default) or `facilitator`
-* `X402_FACILITATOR_URL`: facilitator base URL
 
-Requests without payment get `402 Payment Required`. In `prototype` mode the server only checks the payload fields and records a simulated payment in `x402_payments`. `facilitator` mode calls a facilitator's `/verify` endpoint but does not settle payments. No real funds move.
-
----
-
-## 5. Prototype Decisions & What Is Stubbed
-
-| Component / Feature | Implementation Status | Prototype Decision / Description |
-| :--- | :--- | :--- |
-| **User Authentication** | Stubbed | Simple email login without password verification or magic links; identifies user by submitted string. |
-| **x402 Payment Settlement** | Structural Prototype | Implements x402 payment header verification and 402 challenge responses. Does not execute live on-chain escrow or verify mainnet transactions; relies on testnet signatures or mock transaction hashes in prototype mode. |
-| **Human Web Checkout** | Stubbed | Prototype stub checkout credits minutes without processing a payment (`ALLOW_STUB_CHECKOUT`). |
-| **TTS Rendering Engine** | Stubbed (`StubWavRenderer`) | Generates synthesized sine-wave WAV files locally on CPU to guarantee zero external API dependencies during prototype testing. |
-| **Voice Catalogue** | Implemented (Seeded) | 8 pre-configured African language voices with complete metadata and geographic coordinates. |
-| **Regional Map** | Implemented | Leaflet.js interactive map rendering voice locations dynamically from SQLite records. |
+Requests without payment get `402 Payment Required`. In `prototype` mode the server checks payload fields and records a simulated payment. No real funds move.
 
 ---
 
-## 6. Roadmap
+## 6. What Is Stubbed
 
-### Dialogues (Multi-Speaker Rendering) — *Future Roadmap Feature*
-*Multi-speaker dialogue rendering is explicitly documented as a future roadmap feature.* It is **not** part of the current prototype. Future capabilities will include:
-* Multi-character script authoring and parsing (assigning lines to distinct voice profiles).
-* Turn-taking timing, pacing control, and natural conversational overlap handling.
-* Granular per-voice minute accounting across multiple speakers within a single rendering job.
-
-### Subsequent Roadmap Milestones
-1. **Production TTS Engine Integration:** Replace `StubWavRenderer` with production-grade open-weights multilingual TTS models (e.g., Bark, XTTS, or VITS).
-2. **Production x402 Facilitator & Mainnet Settlement:** Transition from Base Sepolia testnet verification to robust mainnet USDC settlement with automated facilitator hooks.
-3. **Production Authentication & Royalties:** Implement secure magic links / OAuth / API key management alongside automated speaker royalty payout tracking.
-4. **Self-Serve Onboarding & Consent Workflows:** Build end-to-end web workflows for independent voice contributors to record consent, upload audio samples, and manage their profiles.
+| Area | Status |
+| :--- | :--- |
+| Login | Email only, no password or verification |
+| Catalogue | 24 example sets with placeholder audio; no real recordings |
+| Clip audio | Placeholder tones; target lengths (30 s, 1 min, 3 min) stored as metadata |
+| Rendering | `StubWavRenderer` tones standing in for English speech in the selected accent |
+| Consent, ID verification, approval | Status fields on seed data; no capture or review workflow in this app |
+| Payments | Base Sepolia testnet, simulated verification by default; stub checkout for web minute purchases |
+| Prices and licence wording | Placeholders |
 
 ---
 
-## 7. Open Questions for the Owner
+## 7. Pilot Scope
 
-1. **Production Authentication:** What authentication standard is preferred for production deployment (e.g., Magic Link email auth, OAuth2/OIDC via Google/GitHub, or API keys for developer/agent access)?
-2. **Production TTS Engine:** Which specific production text-to-speech model or neural synthesis pipeline should replace the prototype `StubWavRenderer`?
-3. **Pricing Structure:** What are the definitive commercial rates for `X402_SAMPLE_PRICE_USDC` and `X402_MINUTE_PRICE_USDC` in production?
-4. **Licence Template Text:** What specific legal terms and disclaimers must be embedded in the generated cryptographic licence records?
-5. **Human User Checkout:** Should human web users be required to pay via crypto/x402 exclusively, or should traditional fiat payment gateways (e.g., Stripe) be integrated alongside USDC?
+* **Pilot countries:** Zambia, Zimbabwe, Botswana and Namibia, none of which has a mainstream English speech voice today.
+* **Control country:** Kenya, already covered by existing English voices and corpora, as a baseline.
+* **Participants:** volunteers, cohorts of 10 to 20 adults per country, split 50/50 between women and men, across the adult age groups. No minors at this stage.
+* The prototype seed data follows this scope: pilot countries plus Kenya, adult age groups only.
+
+## 8. Regional Roadmap
+
+Coverage expands region by region: **Africa, South America, Australia, Asia, Europe**. The data model (country, ethnic or community group, first language, gender, age group, BCP 47 tag) is intended to carry over, with community-appropriate consent and governance in each region.
+
+---
+
+## 9. Roadmap
+
+### Dialogues (multi-speaker rendering) — future roadmap feature
+Multi-speaker dialogue rendering is **not** part of the current prototype. It would let a script assign lines to several ethnic-group English accent voices and account for minutes per voice.
+
+### Other next steps
+1. **Real English accent rendering:** replace `StubWavRenderer` with an engine that produces English speech in the selected accent, trained or conditioned only on consented, approved sets whose buyout covers this use.
+2. **Real recordings:** load approved sets from the mobile field recorder app, with real 30 s, 1 min and 3 min clips, consent records, ID verification and review.
+3. **Full coverage:** extend from the pilot to every ethnic group in each African country, both genders and all six age groups, then the regional roadmap.
+4. **Production payments:** move x402 from Base Sepolia testnet to Base mainnet with facilitator verification and settlement.
+5. **Production login:** replace email-only login with verified login.
+
+---
+
+## 10. Open Questions for the Owner
+
+1. Which engine should produce real English speech in each ethnic-group accent?
+2. What production login is preferred?
+3. What are the final prices for sample sets and rendering minutes, and which wallet receives payment?
+4. What is the final buyout licence wording?
+5. Should human web buyers pay only with USDC via x402, or also by card?
