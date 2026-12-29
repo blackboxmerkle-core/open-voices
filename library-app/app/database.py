@@ -314,6 +314,9 @@ def _migrate_if_needed(conn: sqlite3.Connection) -> None:
             conn.execute(f"ALTER TABLE voices DROP COLUMN {col}")
     if cols:
         conn.execute("UPDATE voices SET name = substr(name, 11) WHERE substr(name, 1, 10) = '[Example] '")
+    user_cols = {r[1] for r in conn.execute("PRAGMA table_info(users)").fetchall()}
+    if user_cols and "password_hash" not in user_cols:
+        conn.execute("ALTER TABLE users ADD COLUMN password_hash TEXT")
     conn.commit()
 
 
