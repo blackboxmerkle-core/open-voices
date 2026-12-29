@@ -45,7 +45,15 @@ def test_health_and_homepage(client):
     assert "Standalone Prototype" not in home.text
     assert "Consent:" not in home.text
     assert "recording-script" not in home.text
+    assert "email-login-input" not in home.text
+    assert "minutes-section" not in home.text
+    assert "studio-section" not in home.text
+    assert "Recent Studio Renders" not in home.text
+    assert "agent-access" not in home.text
+    assert "/signin" in home.text
     assert "/docs/library" in home.text
+    assert "/purchase" in home.text
+    assert "/dashboard" in home.text
     for removed in ("Test x402", "test402Challenge", "x402-inspector", "Payment Challenge Inspector"):
         assert removed not in home.text
 
@@ -155,7 +163,7 @@ def test_only_approved_sets_are_listed_or_sold(client, tmp_path):
         assert client.get(f"/api/v1/voices/{voice_id}/preview").status_code == 404
         assert client.get(f"/api/v1/voices/{voice_id}/clips/30s/preview").status_code == 404
         assert client.post(f"/api/v1/voices/{voice_id}/sample/purchase").status_code == 404
-        client.post("/api/v1/auth/login", json={"email": "buyer@example.org"})
+        client.post("/api/v1/auth/register", json={"email": "buyer@example.org", "password": "TestPassword123!"})
         r = client.post(f"/api/v1/voices/{voice_id}/minutes/purchase", json={"minutes": 1})
         assert r.status_code == 404
         mcp = client.post(
@@ -169,7 +177,7 @@ def test_only_approved_sets_are_listed_or_sold(client, tmp_path):
 def test_trending_dashboard(client):
     assert client.get("/api/v1/trending").json() == []
     
-    login = client.post("/api/v1/auth/login", json={"email": "user@example.org"})
+    login = client.post("/api/v1/auth/register", json={"email": "user@example.org", "password": "TestPassword123!"})
     token = login.json()["session_token"]
     voice = _first_voice(client, ethnic_group="Bemba")
     
@@ -208,24 +216,71 @@ def test_clip_and_preview_audio(client):
     assert client.get(f"/api/v1/voices/{v['id']}/clips/5min/preview").status_code == 404
 
 
-def test_login_session_and_logout(client):
-    assert client.get("/api/v1/auth/me").status_code == 401
-    login = client.post("/api/v1/auth/login", json={"email": "creator@example.org"})
+def test_auth_and_session(client):
+    # Registration
+    assert client.post("/api/v1/auth/register", json={"email": "new@ex.com", "password": "123"}).status_code == 422
+    assert client.post("/api/v1/auth/register", json={"email": "new@ex.com", "password": "TestPass123!"}).status_code == 201
+    assert client.post("/api/v1/auth/register", json={"email": "new@ex.com", "password": "TestPass123!"}).status_code == 409
+    
+    # Login
+    assert client.post("/api/v1/auth/login", json={"email": "new@ex.com", "password": "Wrong"}).status_code == 401
+    login = client.post("/api/v1/auth/login", json={"email": "new@ex.com", "password": "TestPass123!"})
     assert login.status_code == 200
-    body = login.json()
-    assert body["user"]["email"] == "creator@example.org"
-    token = body["session_token"]
-    assert token.startswith("ovs_")
-    assert client.get("/api/v1/auth/me").status_code == 200
-    assert client.get("/api/v1/auth/me", headers={"Authorization": f"Bearer {token}"}).status_code == 200
-    out = client.post("/api/v1/auth/logout")
-    assert out.status_code == 200
+    
+    # Me (authenticated via session cookie and Bearer token)
+    me_resp = client.get("/api/v1/auth/me")
+    assert me_resp.status_code == 200
+    assert me_resp.json()["email"] == "new@ex.com"
+    me = client.get("/api/v1/auth/me", headers={"Authorization": f"Bearer {login.json()['session_token']}"})
+    assert me.status_code == 200
+    assert "id" in me.json() and "email" in me.json()
+    client.post("/api/v1/auth/logout")
     assert client.get("/api/v1/auth/me").status_code == 401
+
+    # Secure Cookie
+    resp = client.post("/api/v1/auth/login", json={"email": "new@ex.com", "password": "TestPass123!"}, headers={"X-Forwarded-Proto": "https"})
+    assert "Secure" in resp.headers.get("Set-Cookie", "")
+
+def test_passwordless_user_cannot_claim(client, tmp_path):
+    # Assume user exists with NULL password_hash
+    client.post("/api/v1/auth/register", json={"email": "old@ex.com", "password": "TestPass123!"})
+    # Simulate passwordless state
+    import sqlite3
+    db = sqlite3.connect(tmp_path / "test_library.db")
+    db.execute("UPDATE users SET password_hash=NULL WHERE email='old@ex.com'")
+    db.commit()
+    db.close()
+    assert client.post("/api/v1/auth/login", json={"email": "old@ex.com", "password": "TestPass123!"}).status_code == 401
+    assert client.post("/api/v1/auth/register", json={"email": "old@ex.com", "password": "TestPass123!"}).status_code == 409
+
+def test_signin_redirects_and_sanitization(client):
+    r = client.get("/signin?next=https://evil.com")
+    assert r.status_code == 200
+    assert "/dashboard" in r.text and "https://evil.com" not in r.text and "//evil.com" not in r.text
+    
+    assert client.get("/dashboard", follow_redirects=False).status_code == 302
+    assert client.get("/purchase?voice=1", follow_redirects=False).status_code == 302
+
+def test_authenticated_access(client):
+    client.post("/api/v1/auth/register", json={"email": "user@ex.com", "password": "TestPass123!"})
+    client.post("/api/v1/auth/login", json={"email": "user@ex.com", "password": "TestPass123!"})
+    for path in ["/dashboard", "/purchase?voice=1"]:
+        r = client.get(path)
+        assert r.status_code == 200
+        assert any(x in r.text for x in ["Script Render Studio", "Account Library", "Prototype Checkout"])
+
+def test_docs_layout(client):
+    for path in ["/docs/library", "/docs/recording-script"]:
+        r = client.get(path)
+        assert r.status_code == 200
+        assert ".docs-sidebar" in r.text
+        for topic in ["API", "Agent Integration", "MCP", "Recording Script"]:
+            assert topic in r.text
 
 
 def test_buy_minutes_and_render_english_script_with_licence(client):
-    login = client.post("/api/v1/auth/login", json={"email": "producer@example.org"})
-    assert login.status_code == 200
+    login = client.post("/api/v1/auth/register", json={"email": "producer@example.org", "password": "TestPassword123!"})
+    assert login.status_code == 201
     voice = _first_voice(client, ethnic_group="Shona-Zezuru")
     voice_id = voice["id"]
 
@@ -305,7 +360,7 @@ def test_x402_payment_required_and_sample_purchase(client):
     assert sample_wav.status_code == 200
     assert sample_wav.content[:4] == b"RIFF"
 
-    client.post("/api/v1/auth/login", json={"email": "x402user@example.org"})
+    client.post("/api/v1/auth/register", json={"email": "x402user@example.org", "password": "TestPassword123!"})
     m402 = client.post(
         f"/api/v1/voices/{voice_id}/minutes/purchase",
         json={"minutes": 2.0, "checkout_mode": "x402"},

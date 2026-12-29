@@ -7,7 +7,12 @@ from pydantic import BaseModel, Field
 
 
 class LoginRequest(BaseModel):
-    email: str = Field(..., min_length=3, max_length=254, examples=["creator@example.org"])
+    email: str = Field(..., examples=["producer@example.com"])
+    password: str = Field(..., min_length=1)
+
+class RegisterRequest(BaseModel):
+    email: str = Field(..., min_length=3, max_length=254)
+    password: str = Field(..., min_length=8)
     display_name: str | None = Field(default=None, max_length=120)
 
 

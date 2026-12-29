@@ -14,7 +14,8 @@ The library app must stay standalone and provide: login; filters for ethnic grou
 
 ### Delivered
 * FastAPI server, SQLite database, Jinja2 UI with a Leaflet map.
-* Email login with session cookie and Bearer token.
+* Email+password registration/sign-in (scrypt), Secure cookies, local `?next=` redirects.
+* Dedicated `/dashboard` (Script Render Studio, Recent Renders, Account Library) and `/purchase` (prototype checkout).
 * Data model for ethnic-group English accent sets: ethnic group, gender, age group, country (ISO 3166), BCP 47 tag and sample ID, three clips per set (30 s, 1 min, 3 min), and approval status.
 * Only approved sets are listed or sold.
 * Filters for ethnic group, gender, age and country, in that order, in the UI, REST API and MCP.
@@ -24,7 +25,7 @@ The library app must stay standalone and provide: login; filters for ethnic grou
 * Buyout licence records for sample purchases and renders.
 * REST API (`/docs`), MCP server (HTTP and stdio), x402 USDC on Base Sepolia testnet.
 * 24 example sets for Zambia, Zimbabwe, Botswana, Namibia and Kenya (control), adult age groups only.
-* Provisional age ranges, shared recording script on dedicated page, updated voice cards with icons, and black/orange UI theme.
+* Two-column Docs layout with left sidebar (`.docs-sidebar`) for API, Agent Integration, MCP, Recording Script.
 
 ### Acceptance criteria
 - [x] `uvicorn app.main:app` starts and creates the database and example sets.

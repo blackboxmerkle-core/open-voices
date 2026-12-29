@@ -9,14 +9,12 @@ The full catalogue model covers every ethnic group in each African country, both
 The **Open Voices Library App** is the standalone, server-hosted catalogue for these sample sets. This document describes the current prototype and matches the code in this folder.
 
 ### What the prototype does
-* **Login:** email login that creates a session (prototype, no password).
-* **Trending dashboard:** usage-based ranking of ethnic groups.
-* **Catalogue and search:** approved sample sets of ethnic-group English accents. Four filters, in this order: **ethnic group, gender, age and country**.
-* **Coverage map:** a Leaflet map with one marker per country.
-* **Rendering minutes:** users buy rendering minutes against a chosen voice (sample set).
-* **Script rendering:** users paste an English script and render it in the selected voice's accent.
-* **Docs:** API, Agent Integration and MCP, including the recording script.
-* **Agent access:** a REST API, an MCP server, and x402 purchases in USDC on Base (Sepolia testnet) for agents that want samples and licences.
+* **Account:** Email+password registration and sign-in (scrypt hashing), session cookies (Secure over HTTPS), local-only `?next=` redirects.
+* **Dashboard:** Script Render Studio, Recent Renders, Account Library with minute balances and licences.
+* **Purchase:** Dedicated prototype checkout page.
+* **Catalogue:** Trending dashboard, four filters (ethnic group, gender, age, country), coverage map.
+* **Docs:** Two-column layout with left sidebar (`.docs-sidebar`) for API, Agent Integration, MCP, Recording Script.
+* **Agent access:** REST API, MCP server, and x402 purchases in USDC on Base (Sepolia testnet).
 
 ### Standalone boundary
 The library app is fully standalone. It does not depend on the field recorder app, the Open Voices service or the website. All records and audio live in its own SQLite database and storage folder.

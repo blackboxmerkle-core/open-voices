@@ -1,0 +1,536 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>{{ app_title }} - Studio & Account Library</title>
+    <link rel="stylesheet" href="/static/styles.css">
+    <style>
+        body {
+            background-color: #000000;
+            color: #ffffff;
+            font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Oxygen, Ubuntu, Cantarell, sans-serif;
+            margin: 0;
+            padding: 0;
+        }
+        header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            padding: 1rem 2rem;
+            border-bottom: 1px solid #2a2a2a;
+            background-color: #000000;
+        }
+        .nav-brand {
+            display: flex;
+            align-items: center;
+            gap: 0.75rem;
+            color: #ffffff;
+            text-decoration: none;
+            font-weight: 600;
+            font-size: 1.1rem;
+        }
+        .nav-brand img {
+            height: 28px;
+            width: 28px;
+        }
+        .nav-links {
+            display: flex;
+            gap: 1.5rem;
+            align-items: center;
+        }
+        .nav-links a {
+            color: #b5b5b5;
+            text-decoration: none;
+            font-size: 0.95rem;
+            transition: color 0.2s;
+        }
+        .nav-links a:hover {
+            color: #ffffff;
+        }
+        .container {
+            max-width: 1200px;
+            margin: 0 auto;
+            padding: 2.5rem 2rem;
+        }
+        .page-header {
+            margin-bottom: 2.5rem;
+        }
+        .page-header h1 {
+            font-size: 2rem;
+            font-weight: 700;
+            margin: 0 0 0.5rem 0;
+            color: #ffffff;
+        }
+        .page-header p {
+            color: #b5b5b5;
+            font-size: 1rem;
+            margin: 0;
+        }
+        .card {
+            background-color: #111111;
+            border: 1px solid #2a2a2a;
+            border-radius: 12px;
+            padding: 1.75rem;
+            margin-bottom: 2rem;
+        }
+        .card h2 {
+            font-size: 1.25rem;
+            font-weight: 600;
+            margin-top: 0;
+            margin-bottom: 1.25rem;
+            color: #ffffff;
+            border-bottom: 1px solid #2a2a2a;
+            padding-bottom: 0.75rem;
+        }
+        .form-row {
+            display: flex;
+            gap: 1rem;
+            align-items: center;
+            margin-bottom: 1.25rem;
+            flex-wrap: wrap;
+        }
+        .form-group {
+            flex: 1;
+            min-width: 250px;
+        }
+        .form-group label {
+            display: block;
+            color: #b5b5b5;
+            font-size: 0.85rem;
+            margin-bottom: 0.4rem;
+        }
+        .form-control {
+            width: 100%;
+            background-color: #161616;
+            border: 1px solid #333;
+            border-radius: 6px;
+            color: #ffffff;
+            padding: 0.75rem;
+            font-size: 0.95rem;
+            box-sizing: border-box;
+        }
+        .form-control:focus {
+            outline: none;
+            border-color: #e08a5a;
+        }
+        textarea.form-control {
+            resize: vertical;
+        }
+        .btn-primary {
+            background-color: #e08a5a;
+            color: #000000;
+            border: none;
+            border-radius: 6px;
+            padding: 0.75rem 1.5rem;
+            font-size: 0.95rem;
+            font-weight: 600;
+            cursor: pointer;
+            transition: opacity 0.2s;
+        }
+        .btn-primary:hover {
+            opacity: 0.9;
+        }
+        .btn-secondary {
+            background-color: #161616;
+            color: #ffffff;
+            border: 1px solid #333;
+            border-radius: 6px;
+            padding: 0.5rem 1rem;
+            font-size: 0.85rem;
+            text-decoration: none;
+            display: inline-block;
+            transition: background-color 0.2s;
+        }
+        .btn-secondary:hover {
+            background-color: #222;
+        }
+        .meta-info {
+            display: flex;
+            justify-content: space-between;
+            font-size: 0.85rem;
+            color: #b5b5b5;
+            margin-top: 0.4rem;
+            margin-bottom: 1.25rem;
+        }
+        .grid-2 {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 2rem;
+        }
+        @media (max-width: 768px) {
+            .grid-2 {
+                grid-template-columns: 1fr;
+            }
+        }
+        .table-container {
+            overflow-x: auto;
+        }
+        table {
+            width: 100%;
+            border-collapse: collapse;
+            font-size: 0.9rem;
+            text-align: left;
+        }
+        th, td {
+            padding: 0.75rem;
+            border-bottom: 1px solid #2a2a2a;
+        }
+        th {
+            color: #b5b5b5;
+            font-weight: 500;
+        }
+        td {
+            color: #ffffff;
+        }
+        .empty-state {
+            color: #b5b5b5;
+            font-style: italic;
+            padding: 1rem 0;
+        }
+        .alert {
+            padding: 0.75rem;
+            border-radius: 6px;
+            margin-bottom: 1rem;
+            display: none;
+            font-size: 0.9rem;
+        }
+        .alert-success {
+            background-color: rgba(90, 224, 130, 0.15);
+            border: 1px solid #5ae082;
+            color: #88ffaa;
+        }
+        .alert-error {
+            background-color: rgba(224, 90, 90, 0.15);
+            border: 1px solid #e05a5a;
+            color: #ff8888;
+        }
+    </style>
+</head>
+<body>
+
+    <header>
+        <a href="/" class="nav-brand">
+            <img src="/static/open-voices-logo.svg" alt="Logo">
+            Open Voices Library
+        </a>
+        <div class="nav-links">
+            <a href="/">Catalogue</a>
+            <a href="/docs/library">Docs</a>
+            {% if user %}
+                <span style="color: #ffffff; font-weight: 500;">{{ user.email }}</span>
+                <a href="/dashboard" style="color: #e08a5a;">Dashboard</a>
+                <a href="#" onclick="handleSignOut(event)">Sign Out</a>
+            {% else %}
+                <a href="/signin">Sign In</a>
+            {% endif %}
+        </div>
+    </header>
+
+    <div class="container">
+        <div class="page-header">
+            <h1>Studio & Account Library</h1>
+            <p>Signed in as <strong>{{ user.email }}</strong></p>
+        </div>
+
+        <div id="dash-alert" class="alert"></div>
+
+        <!-- Section 1: Script Render Studio -->
+        <div class="card" id="studio-section">
+            <h2>Script Render Studio</h2>
+            <form id="render-form" onsubmit="handleRender(event)">
+                <div class="form-row">
+                    <div class="form-group">
+                        <label for="studio-voice">Select Voice</label>
+                        <select id="studio-voice" class="form-control" required onchange="updateBuyMinutesLink()">
+                            <option value="">Loading voices...</option>
+                        </select>
+                    </div>
+                    <div style="align-self: flex-end; padding-bottom: 2px;">
+                        <a id="buy-minutes-link" href="/purchase" class="btn-secondary">Buy Minutes for Selected Voice</a>
+                    </div>
+                </div>
+
+                <div class="form-group">
+                    <label for="studio-script">Script Text</label>
+                    <textarea id="studio-script" class="form-control" rows="5" required placeholder="Type or paste your script here..." oninput="updateScriptMetrics()"></textarea>
+                    <div class="meta-info">
+                        <span id="word-count">0 words</span>
+                        <span id="est-minutes">Est. ~0.25 mins</span>
+                    </div>
+                </div>
+
+                <button type="submit" class="btn-primary">Render Script</button>
+            </form>
+
+            <div id="render-result" style="margin-top: 1.5rem; display: none;">
+                <h3 style="font-size: 1rem; color: #b5b5b5; margin-bottom: 0.5rem;">Rendered Audio Output:</h3>
+                <audio id="result-audio-player" controls style="width: 100%;"></audio>
+            </div>
+        </div>
+
+        <!-- Section 2: Recent Studio Renders -->
+        <div class="card" id="renders-section">
+            <h2>Recent Studio Renders</h2>
+            <div class="table-container">
+                <table>
+                    <thead>
+                        <tr>
+                            <th>Voice</th>
+                            <th>Script Snippet</th>
+                            <th>Duration</th>
+                            <th>Billed</th>
+                            <th>Audio</th>
+                            <th>Action</th>
+                        </tr>
+                    </thead>
+                    <tbody id="renders-tbody">
+                        <tr><td colspan="6" class="empty-state">Loading recent renders...</td></tr>
+                    </tbody>
+                </table>
+            </div>
+        </div>
+
+        <!-- Section 3: Your Account Library -->
+        <div class="grid-2" id="library-section">
+            <!-- Minute Balances -->
+            <div class="card">
+                <h2>Minute Balances</h2>
+                <div class="table-container">
+                    <table>
+                        <thead>
+                            <tr>
+                                <th>Voice</th>
+                                <th>Remaining</th>
+                                <th>Action</th>
+                            </tr>
+                        </thead>
+                        <tbody id="balances-tbody">
+                            <tr><td colspan="3" class="empty-state">Loading balances...</td></tr>
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+
+            <!-- Your Verified Licences -->
+            <div class="card">
+                <h2>Your Verified Licences</h2>
+                <div class="table-container">
+                    <table>
+                        <thead>
+                            <tr>
+                                <th>Licence ID</th>
+                                <th>Asset / Voice</th>
+                                <th>Terms</th>
+                                <th>Issued</th>
+                            </tr>
+                        </thead>
+                        <tbody id="licences-tbody">
+                            <tr><td colspan="4" class="empty-state">Loading licences...</td></tr>
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        const preselectedVoice = {{ selected_voice | tojson }};
+        let voicesMap = {};
+
+        document.addEventListener('DOMContentLoaded', () => {
+            loadVoices();
+            loadRenders();
+            loadBalances();
+            loadLicences();
+        });
+
+        function showAlert(msg, isError = false) {
+            const el = document.getElementById('dash-alert');
+            el.textContent = msg;
+            el.className = 'alert ' + (isError ? 'alert-error' : 'alert-success');
+            el.style.display = 'block';
+            setTimeout(() => { el.style.display = 'none'; }, 5000);
+        }
+
+        async function loadVoices() {
+            try {
+                const res = await fetch('/api/v1/voices');
+                const voices = await res.json();
+                const select = document.getElementById('studio-voice');
+                select.innerHTML = '';
+
+                if (!voices || voices.length === 0) {
+                    select.innerHTML = '<option value="">No voices available</option>';
+                    return;
+                }
+
+                voices.forEach(v => {
+                    voicesMap[v.id] = v.name;
+                    const opt = document.createElement('option');
+                    opt.value = v.id;
+                    opt.textContent = `${v.name} (${v.ethnic_group || 'General'}, ${v.country || 'Global'})`;
+                    if (preselectedVoice && v.id === preselectedVoice) {
+                        opt.selected = true;
+                    }
+                    select.appendChild(opt);
+                });
+
+                updateBuyMinutesLink();
+            } catch (err) {
+                console.error('Failed to load voices', err);
+            }
+        }
+
+        function updateBuyMinutesLink() {
+            const select = document.getElementById('studio-voice');
+            const link = document.getElementById('buy-minutes-link');
+            const val = select.value;
+            if (val) {
+                link.href = `/purchase?voice=${val}`;
+            } else {
+                link.href = '/purchase';
+            }
+        }
+
+        function updateScriptMetrics() {
+            const text = document.getElementById('studio-script').value;
+            const words = text.trim() ? text.trim().split(/\s+/).length : 0;
+            const estMins = Math.max(0.25, words / 140).toFixed(2);
+            document.getElementById('word-count').textContent = `${words} words`;
+            document.getElementById('est-minutes').textContent = `Est. ~${estMins} mins`;
+        }
+
+        async function handleRender(e) {
+            e.preventDefault();
+            const voice_id = document.getElementById('studio-voice').value;
+            const script = document.getElementById('studio-script').value;
+
+            try {
+                const res = await fetch('/api/v1/renders', {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({ voice_id, script })
+                });
+                const data = await res.json();
+                if (res.ok) {
+                    showAlert('Script rendered successfully!');
+                    if (data.audio_url) {
+                        const player = document.getElementById('result-audio-player');
+                        player.src = data.audio_url;
+                        document.getElementById('render-result').style.display = 'block';
+                        player.play().catch(() => {});
+                    }
+                    loadRenders();
+                    loadBalances();
+                } else {
+                    showAlert(data.detail || 'Render failed', true);
+                }
+            } catch (err) {
+                showAlert('An unexpected error occurred during render.', true);
+            }
+        }
+
+        async function loadRenders() {
+            try {
+                const res = await fetch('/api/v1/renders');
+                const renders = await res.json();
+                const tbody = document.getElementById('renders-tbody');
+                tbody.innerHTML = '';
+
+                if (!renders || renders.length === 0) {
+                    tbody.innerHTML = '<tr><td colspan="6" class="empty-state">No recent renders found.</td></tr>';
+                    return;
+                }
+
+                renders.forEach(r => {
+                    const voiceName = voicesMap[r.voice_id] || r.voice_id.substring(0, 8) + '...';
+                    const snippet = r.script ? (r.script.substring(0, 45) + (r.script.length > 45 ? '...' : '')) : '';
+                    const duration = r.duration_seconds ? `${r.duration_seconds.toFixed(1)}s` : '-';
+                    const billed = r.minutes_billed ? `${r.minutes_billed.toFixed(2)}m` : '-';
+                    
+                    const tr = document.createElement('tr');
+                    tr.innerHTML = `
+                        <td>${voiceName}</td>
+                        <td title="${r.script || ''}">${snippet}</td>
+                        <td>${duration}</td>
+                        <td>${billed}</td>
+                        <td>${r.audio_url ? `<audio controls src="${r.audio_url}" style="height: 30px; width: 140px;"></audio>` : 'N/A'}</td>
+                        <td>${r.audio_url ? `<a href="${r.audio_url}" download class="btn-secondary" style="padding: 0.3rem 0.6rem; font-size: 0.8rem;">Download</a>` : '-'}</td>
+                    `;
+                    tbody.appendChild(tr);
+                });
+            } catch (err) {
+                console.error('Failed to load renders', err);
+            }
+        }
+
+        async function loadBalances() {
+            try {
+                const res = await fetch('/api/v1/minutes');
+                const balances = await res.json();
+                const tbody = document.getElementById('balances-tbody');
+                tbody.innerHTML = '';
+
+                if (!balances || balances.length === 0) {
+                    tbody.innerHTML = '<tr><td colspan="3" class="empty-state">No minute balances found. <a href="/purchase" style="color: #e08a5a;">Buy minutes</a></td></tr>';
+                    return;
+                }
+
+                balances.forEach(b => {
+                    const voiceName = voicesMap[b.voice_id] || b.voice_id.substring(0, 8) + '...';
+                    const remaining = b.remaining_minutes !== undefined ? b.remaining_minutes.toFixed(2) : '0.00';
+                    const tr = document.createElement('tr');
+                    tr.innerHTML = `
+                        <td>${voiceName}</td>
+                        <td><strong>${remaining} mins</strong></td>
+                        <td><a href="/purchase?voice=${b.voice_id}" class="btn-secondary" style="padding: 0.3rem 0.6rem; font-size: 0.8rem;">Buy More</a></td>
+                    `;
+                    tbody.appendChild(tr);
+                });
+            } catch (err) {
+                console.error('Failed to load balances', err);
+            }
+        }
+
+        async function loadLicences() {
+            try {
+                const res = await fetch('/api/v1/licences');
+                const licences = await res.json();
+                const tbody = document.getElementById('licences-tbody');
+                tbody.innerHTML = '';
+
+                if (!licences || licences.length === 0) {
+                    tbody.innerHTML = '<tr><td colspan="4" class="empty-state">No verified licences found.</td></tr>';
+                    return;
+                }
+
+                licences.forEach(l => {
+                    const voiceName = voicesMap[l.voice_id] || l.voice_id.substring(0, 8) + '...';
+                    const dateStr = l.issued_at ? new Date(l.issued_at).toLocaleDateString() : '-';
+                    const tr = document.createElement('tr');
+                    tr.innerHTML = `
+                        <td style="font-family: monospace; font-size: 0.8rem;">${l.licence_id ? l.licence_id.substring(0, 12) + '...' : '-'}</td>
+                        <td>${l.asset_type || 'Voice'} / ${voiceName}</td>
+                        <td>${l.licence_terms || 'Standard'}</td>
+                        <td>${dateStr}</td>
+                    `;
+                    tbody.appendChild(tr);
+                });
+            } catch (err) {
+                console.error('Failed to load licences', err);
+            }
+        }
+
+        async function handleSignOut(e) {
+            e.preventDefault();
+            try {
+                await fetch('/api/v1/auth/logout', { method: 'POST' });
+                window.location.href = '/';
+            } catch (err) {
+                window.location.href = '/';
+            }
+        }
+    </script>
+</body>
+</html>

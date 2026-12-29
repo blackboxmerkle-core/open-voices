@@ -1,0 +1,399 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>{{ app_title }} - Prototype Checkout</title>
+    <link rel="stylesheet" href="/static/styles.css">
+    <style>
+        body {
+            background-color: #000000;
+            color: #ffffff;
+            font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Oxygen, Ubuntu, Cantarell, sans-serif;
+            margin: 0;
+            padding: 0;
+        }
+        header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            padding: 1rem 2rem;
+            border-bottom: 1px solid #2a2a2a;
+            background-color: #000000;
+        }
+        .nav-brand {
+            display: flex;
+            align-items: center;
+            gap: 0.75rem;
+            color: #ffffff;
+            text-decoration: none;
+            font-weight: 600;
+            font-size: 1.1rem;
+        }
+        .nav-brand img {
+            height: 28px;
+            width: 28px;
+        }
+        .nav-links {
+            display: flex;
+            gap: 1.5rem;
+            align-items: center;
+        }
+        .nav-links a {
+            color: #b5b5b5;
+            text-decoration: none;
+            font-size: 0.95rem;
+            transition: color 0.2s;
+        }
+        .nav-links a:hover {
+            color: #ffffff;
+        }
+        .container {
+            max-width: 680px;
+            margin: 0 auto;
+            padding: 2.5rem 2rem;
+        }
+        .prototype-badge {
+            background-color: rgba(224, 138, 90, 0.15);
+            border: 1px solid #e08a5a;
+            color: #e08a5a;
+            padding: 0.75rem 1rem;
+            border-radius: 8px;
+            font-size: 0.9rem;
+            margin-bottom: 2rem;
+            line-height: 1.4;
+        }
+        .card {
+            background-color: #111111;
+            border: 1px solid #2a2a2a;
+            border-radius: 12px;
+            padding: 2rem;
+            margin-bottom: 2rem;
+        }
+        .card h1 {
+            font-size: 1.5rem;
+            font-weight: 600;
+            margin-top: 0;
+            margin-bottom: 1.5rem;
+            color: #ffffff;
+            border-bottom: 1px solid #2a2a2a;
+            padding-bottom: 0.75rem;
+        }
+        .form-group {
+            margin-bottom: 1.25rem;
+        }
+        .form-group label {
+            display: block;
+            color: #b5b5b5;
+            font-size: 0.85rem;
+            margin-bottom: 0.4rem;
+        }
+        .form-control {
+            width: 100%;
+            background-color: #161616;
+            border: 1px solid #333;
+            border-radius: 6px;
+            color: #ffffff;
+            padding: 0.75rem;
+            font-size: 0.95rem;
+            box-sizing: border-box;
+        }
+        .form-control:focus {
+            outline: none;
+            border-color: #e08a5a;
+        }
+        .voice-details {
+            background-color: #161616;
+            border: 1px solid #2a2a2a;
+            border-radius: 8px;
+            padding: 1rem;
+            margin-bottom: 1.25rem;
+            font-size: 0.9rem;
+        }
+        .voice-details div {
+            margin-bottom: 0.4rem;
+            color: #b5b5b5;
+        }
+        .voice-details span {
+            color: #ffffff;
+            font-weight: 500;
+        }
+        .cost-summary {
+            background-color: #161616;
+            border: 1px solid #2a2a2a;
+            border-radius: 8px;
+            padding: 1.25rem;
+            margin-bottom: 1.5rem;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+        }
+        .cost-summary .label {
+            color: #b5b5b5;
+            font-size: 0.95rem;
+        }
+        .cost-summary .value {
+            color: #ffffff;
+            font-size: 1.25rem;
+            font-weight: 700;
+        }
+        .btn-primary {
+            width: 100%;
+            background-color: #e08a5a;
+            color: #000000;
+            border: none;
+            border-radius: 6px;
+            padding: 0.85rem;
+            font-size: 1rem;
+            font-weight: 600;
+            cursor: pointer;
+            transition: opacity 0.2s;
+        }
+        .btn-primary:hover {
+            opacity: 0.9;
+        }
+        .btn-secondary {
+            background-color: #161616;
+            color: #ffffff;
+            border: 1px solid #333;
+            border-radius: 6px;
+            padding: 0.6rem 1rem;
+            font-size: 0.9rem;
+            text-decoration: none;
+            display: inline-block;
+            transition: background-color 0.2s;
+            text-align: center;
+        }
+        .btn-secondary:hover {
+            background-color: #222;
+        }
+        .confirmation-card {
+            background-color: #111111;
+            border: 1px solid #5ae082;
+            border-radius: 12px;
+            padding: 2rem;
+            text-align: center;
+            display: none;
+        }
+        .confirmation-card h2 {
+            color: #88ffaa;
+            margin-top: 0;
+            margin-bottom: 1rem;
+        }
+        .action-buttons {
+            display: flex;
+            gap: 1rem;
+            justify-content: center;
+            margin-top: 1.5rem;
+        }
+        .alert-error {
+            background-color: rgba(224, 90, 90, 0.15);
+            border: 1px solid #e05a5a;
+            color: #ff8888;
+            padding: 0.75rem;
+            border-radius: 6px;
+            font-size: 0.9rem;
+            margin-bottom: 1.25rem;
+            display: none;
+        }
+    </style>
+</head>
+<body>
+
+    <header>
+        <a href="/" class="nav-brand">
+            <img src="/static/open-voices-logo.svg" alt="Logo">
+            Open Voices Library
+        </a>
+        <div class="nav-links">
+            <a href="/">Catalogue</a>
+            <a href="/docs/library">Docs</a>
+            {% if user %}
+                <span style="color: #ffffff; font-weight: 500;">{{ user.email }}</span>
+                <a href="/dashboard">Dashboard</a>
+                <a href="#" onclick="handleSignOut(event)">Sign Out</a>
+            {% else %}
+                <a href="/signin">Sign In</a>
+            {% endif %}
+        </div>
+    </header>
+
+    <div class="container">
+        <div class="prototype-badge">
+            <strong>Prototype Checkout Notice:</strong> This is a prototype checkout on testnet / stub mode. No real funds are moved. You can acquire instant testing credits.
+        </div>
+
+        <div id="checkout-card" class="card">
+            <h1>Voice Minute Purchase</h1>
+
+            <div id="error-banner" class="alert-error"></div>
+
+            <form id="purchase-form" onsubmit="handlePurchase(event)">
+                <div class="form-group">
+                    <label for="purchase-voice">Select Voice</label>
+                    <select id="purchase-voice" class="form-control" required onchange="onVoiceChange()">
+                        <option value="">Loading voices...</option>
+                    </select>
+                </div>
+
+                <div class="voice-details" id="voice-details-box">
+                    <div>Name: <span id="vd-name">-</span></div>
+                    <div>Ethnic Group: <span id="vd-ethnic">-</span></div>
+                    <div>Country: <span id="vd-country">-</span></div>
+                    <div>Price per Minute: <span id="vd-price">-</span> USDC</div>
+                    <div>Current Balance: <span id="vd-balance">-</span> mins</div>
+                </div>
+
+                <div class="form-group">
+                    <label for="purchase-minutes">Minutes to Purchase (1 - 500)</label>
+                    <input id="purchase-minutes" type="number" class="form-control" min="1" max="500" step="1" value="10" required oninput="updateCost()">
+                </div>
+
+                <div class="cost-summary">
+                    <span class="label">Total Cost:</span>
+                    <span class="value" id="total-cost-display">0.00 USDC</span>
+                </div>
+
+                <button type="submit" class="btn-primary">Complete Prototype Purchase</button>
+            </form>
+        </div>
+
+        <div id="confirmation-card" class="confirmation-card">
+            <h2>Purchase Successful!</h2>
+            <p id="conf-message" style="color: #b5b5b5; margin-bottom: 1.5rem;"></p>
+            <div class="action-buttons">
+                <a id="conf-studio-link" href="/dashboard" class="btn-secondary" style="background-color: #e08a5a; color: #000000; border: none; font-weight: 600;">Open in Studio</a>
+                <a href="/" class="btn-secondary">Back to Catalogue</a>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        const preselectedVoice = {{ selected_voice | tojson }};
+        let voicesData = {};
+        let userBalances = {};
+
+        document.addEventListener('DOMContentLoaded', async () => {
+            await loadUserDataAndVoices();
+        });
+
+        async function loadUserDataAndVoices() {
+            try {
+                // Load balances first to know current state
+                try {
+                    const bRes = await fetch('/api/v1/minutes');
+                    const bData = await bRes.json();
+                    if (Array.isArray(bData)) {
+                        bData.forEach(b => { userBalances[b.voice_id] = b.remaining_minutes; });
+                    }
+                } catch (e) {}
+
+                const res = await fetch('/api/v1/voices');
+                const voices = await res.json();
+                const select = document.getElementById('purchase-voice');
+                select.innerHTML = '';
+
+                if (!voices || voices.length === 0) {
+                    select.innerHTML = '<option value="">No voices available</option>';
+                    return;
+                }
+
+                voices.forEach(v => {
+                    voicesData[v.id] = v;
+                    const opt = document.createElement('option');
+                    opt.value = v.id;
+                    opt.textContent = v.name;
+                    if (preselectedVoice && v.id === preselectedVoice) {
+                        opt.selected = true;
+                    }
+                    select.appendChild(opt);
+                });
+
+                onVoiceChange();
+            } catch (err) {
+                console.error('Failed to initialize purchase page', err);
+            }
+        }
+
+        function onVoiceChange() {
+            const voiceId = document.getElementById('purchase-voice').value;
+            const v = voicesData[voiceId];
+            if (!v) return;
+
+            document.getElementById('vd-name').textContent = v.name || '-';
+            document.getElementById('vd-ethnic').textContent = v.ethnic_group || 'General';
+            document.getElementById('vd-country').textContent = v.country || 'Global';
+            document.getElementById('vd-price').textContent = (v.price_per_minute_usdc !== undefined) ? v.price_per_minute_usdc.toFixed(2) : '0.10';
+            
+            const bal = userBalances[voiceId] !== undefined ? userBalances[voiceId].toFixed(2) : '0.00';
+            document.getElementById('vd-balance').textContent = bal;
+
+            updateCost();
+        }
+
+        function updateCost() {
+            const voiceId = document.getElementById('purchase-voice').value;
+            const v = voicesData[voiceId];
+            const minutes = parseFloat(document.getElementById('purchase-minutes').value) || 0;
+            const price = v && v.price_per_minute_usdc !== undefined ? v.price_per_minute_usdc : 0.10;
+            const total = minutes * price;
+            document.getElementById('total-cost-display').textContent = `${total.toFixed(2)} USDC`;
+        }
+
+        function showError(msg) {
+            const banner = document.getElementById('error-banner');
+            banner.textContent = msg;
+            banner.style.display = 'block';
+        }
+
+        function hideError() {
+            const banner = document.getElementById('error-banner');
+            banner.style.display = 'none';
+        }
+
+        async function handlePurchase(e) {
+            e.preventDefault();
+            hideError();
+
+            const voiceId = document.getElementById('purchase-voice').value;
+            const minutes = parseInt(document.getElementById('purchase-minutes').value, 10);
+
+            if (!voiceId || isNaN(minutes)) {
+                showError('Please select a voice and enter valid minutes.');
+                return;
+            }
+
+            try {
+                const res = await fetch(`/api/v1/voices/${voiceId}/minutes/purchase`, {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({ minutes, payment_mode: 'stub' })
+                });
+                const data = await res.json();
+
+                if (res.ok) {
+                    document.getElementById('checkout-card').style.display = 'none';
+                    const newBal = data.remaining_minutes !== undefined ? data.remaining_minutes.toFixed(2) : minutes;
+                    document.getElementById('conf-message').textContent = `Successfully purchased ${minutes} minutes. Your updated minute balance for this voice is ${newBal} minutes.`;
+                    document.getElementById('conf-studio-link').href = `/dashboard?voice=${voiceId}`;
+                    document.getElementById('confirmation-card').style.display = 'block';
+                } else {
+                    showError(data.detail || 'Purchase failed.');
+                }
+            } catch (err) {
+                showError('An unexpected error occurred during purchase.');
+            }
+        }
+
+        async function handleSignOut(e) {
+            e.preventDefault();
+            try {
+                await fetch('/api/v1/auth/logout', { method: 'POST' });
+                window.location.href = '/';
+            } catch (err) {
+                window.location.href = '/';
+            }
+        }
+    </script>
+</body>
+</html>

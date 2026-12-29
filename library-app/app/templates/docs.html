@@ -3,73 +3,238 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Documentation - {{ app_title }}</title>
+    <title>Documentation - Open Voices Library</title>
+    <link rel="icon" type="image/svg+xml" href="/static/open-voices-logo.svg">
     <link rel="stylesheet" href="/static/styles.css">
+    <style>
+        * { box-sizing: border-box; }
+        body { background: #000; color: #fff; font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif; margin: 0; padding: 0; line-height: 1.6; }
+        header { border-bottom: 1px solid #2a2a2a; background: #111; padding: 0.75rem 2rem; display: flex; justify-content: space-between; align-items: center; position: sticky; top: 0; z-index: 100; }
+        .logo-link { color: #e08a5a; text-decoration: none; font-weight: bold; font-size: 1.1rem; display: flex; align-items: center; gap: 10px; }
+        .nav-links { display: flex; gap: 1.5rem; align-items: center; }
+        .nav-links a { color: #b5b5b5; text-decoration: none; font-size: 0.95rem; transition: color 0.2s; }
+        .nav-links a:hover, .nav-links a.active { color: #fff; }
+        .nav-links a.active { color: #e08a5a; font-weight: 600; }
+        .auth-bar { display: flex; align-items: center; gap: 1rem; font-size: 0.9rem; color: #b5b5b5; }
+        .auth-bar a { color: #fff; text-decoration: none; padding: 0.4rem 0.8rem; background: #161616; border: 1px solid #333; border-radius: 4px; }
+        .auth-bar a:hover { border-color: #e08a5a; }
+        .auth-bar button { background: transparent; border: 1px solid #333; color: #b5b5b5; padding: 0.4rem 0.8rem; border-radius: 4px; cursor: pointer; font-size: 0.9rem; }
+        .auth-bar button:hover { color: #fff; border-color: #e08a5a; }
+
+        .docs-layout {
+            display: grid;
+            grid-template-columns: 240px 1fr;
+            max-width: 1300px;
+            margin: 0 auto;
+            min-height: calc(100vh - 65px);
+        }
+        .docs-sidebar {
+            background: #111;
+            border-right: 1px solid #2a2a2a;
+            padding: 2rem 1rem;
+            position: sticky;
+            top: 65px;
+            height: calc(100vh - 65px);
+            overflow-y: auto;
+        }
+        .docs-sidebar h3 { font-size: 0.75rem; text-transform: uppercase; letter-spacing: 0.05em; color: #b5b5b5; margin: 0 0 0.75rem 0.75rem; }
+        .docs-sidebar ul { list-style: none; padding: 0; margin: 0 0 1.5rem 0; }
+        .docs-sidebar li a {
+            display: block;
+            padding: 0.5rem 0.75rem;
+            color: #b5b5b5;
+            text-decoration: none;
+            border-radius: 4px;
+            font-size: 0.9rem;
+            transition: background 0.15s, color 0.15s;
+        }
+        .docs-sidebar li a:hover { background: #161616; color: #fff; }
+        .docs-sidebar li a.active { background: #161616; color: #e08a5a; font-weight: 500; border-left: 2px solid #e08a5a; }
+
+        .docs-content {
+            padding: 3rem 4rem;
+            max-width: 900px;
+        }
+        .docs-content h1 { color: #e08a5a; font-size: 2.2rem; margin-top: 0; margin-bottom: 1rem; }
+        .docs-content h2 { color: #fff; font-size: 1.5rem; margin-top: 2.5rem; padding-bottom: 0.5rem; border-bottom: 1px solid #2a2a2a; }
+        .docs-content h3 { color: #e08a5a; font-size: 1.1rem; margin-top: 1.5rem; }
+        .docs-content p, .docs-content li { color: #b5b5b5; }
+        .docs-content strong { color: #fff; }
+        .card { background: #111; border: 1px solid #2a2a2a; padding: 1.5rem; border-radius: 6px; margin: 1.5rem 0; }
+        code { background: #161616; border: 1px solid #333; padding: 0.2rem 0.4rem; border-radius: 4px; font-family: monospace; color: #e08a5a; font-size: 0.85em; }
+        pre { background: #111; border: 1px solid #2a2a2a; padding: 1rem; border-radius: 6px; overflow-x: auto; }
+        pre code { background: transparent; border: none; padding: 0; color: #ddd; }
+        table { width: 100%; border-collapse: collapse; margin: 1rem 0; font-size: 0.9rem; }
+        th, td { border: 1px solid #2a2a2a; padding: 0.75rem; text-align: left; }
+        th { background: #111; color: #fff; }
+        td { color: #b5b5b5; background: #0a0a0a; }
+
+        @media (max-width: 900px) {
+            .docs-layout { grid-template-columns: 1fr; }
+            .docs-sidebar { position: static; height: auto; border-right: none; border-bottom: 1px solid #2a2a2a; }
+            .docs-content { padding: 2rem 1.5rem; }
+        }
+    </style>
 </head>
-<body style="background: #000; color: #fff; font-family: sans-serif; margin: 0; padding: 0;">
-    <header style="border-bottom: 1px solid #222; background: #111; padding: 1rem 2rem; display: flex; justify-content: space-between; align-items: center;">
+<body>
+    <header>
         <div style="display: flex; align-items: center; gap: 1rem;">
-            <a href="/" style="color: #e08a5a; text-decoration: none; font-weight: bold; font-size: 1.2rem; display: flex; align-items: center; gap: 8px;">
-                <img src="/static/open-voices-logo.svg" alt="Open Voices logo" width="32" height="32"> {{ app_title }}
+            <a href="/" class="logo-link">
+                <img src="/static/open-voices-logo.svg" alt="Open Voices logo" width="28" height="28"> Open Voices Library
             </a>
         </div>
-        <nav style="display: flex; gap: 1.5rem; align-items: center;">
-            <a href="/" style="color: #fff; text-decoration: none;">Catalogue</a>
-            <a href="/docs/recording-script" style="color: #fff; text-decoration: none;">Recording Script</a>
-            <a href="/docs/library" style="color: #e08a5a; text-decoration: none; font-weight: bold;">Docs</a>
-            <a href="/docs" target="_blank" style="color: #fff; text-decoration: none;">API (Swagger)</a>
+        <nav class="nav-links">
+            <a href="/">Catalogue</a>
+            <a href="/docs/library" class="active">Docs</a>
         </nav>
+        <div class="auth-bar">
+            {% if user %}
+                <span>{{ user.email }}</span>
+                <a href="/dashboard">Dashboard</a>
+                <form action="/api/v1/auth/logout" method="POST" style="display:inline; margin:0;">
+                    <button type="submit">Sign Out</button>
+                </form>
+            {% else %}
+                <a href="/signin">Sign In</a>
+            {% endif %}
+        </div>
     </header>
 
-    <main style="max-width: 900px; margin: 2rem auto; padding: 0 1rem; line-height: 1.6;">
-        <h1 style="color: #e08a5a;">Library Documentation & Integration</h1>
-        <p>Welcome to the Open Voices Library documentation. This platform provides verified English voice sample sets indexed by ethnic group, gender, age group, and country.</p>
-
-        <div style="background: #111; border: 1px solid #222; padding: 1rem; border-radius: 6px; margin: 1.5rem 0;">
-            <a href="/docs/recording-script" style="color: #e08a5a; font-weight: bold; text-decoration: none;">View Shared Field Recording Script &rarr;</a>
-        </div>
-
-        <section style="background: #111; border: 1px solid #222; padding: 1.5rem; border-radius: 8px; margin-top: 2rem;">
-            <h2 style="color: #e08a5a; margin-top: 0;">1. API</h2>
-            <p>Our REST API enables programmatic exploration, minute purchases, sample acquisitions, script rendering, licence management, and trending analytics.</p>
-            <ul style="margin-top: 0.5rem;">
-                <li><code>GET /api/v1/voices</code> — Query voices with filters: <code>ethnic_group</code>, <code>gender</code>, <code>age_group</code>, <code>country</code>.</li>
-                <li><code>GET /api/v1/voices/{id}</code> — Retrieve voice details and preview URL.</li>
-                <li><code>POST /api/v1/auth/login</code> — Authenticate session by email.</li>
-                <li><code>POST /api/v1/voices/{id}/minutes/purchase</code> — Purchase rendering minutes.</li>
-                <li><code>POST /api/v1/renders</code> — Synthesize script audio using voice minutes.</li>
-                <li><code>POST /api/v1/voices/{id}/sample/purchase</code> — Purchase full verified sample set.</li>
-                <li><code>GET /api/v1/licences</code> — Inspect acquired usage and buyout licences.</li>
-                <li><code>GET /api/v1/trending</code> — Retrieve usage statistics per ethnic group.</li>
+    <div class="docs-layout">
+        <aside class="docs-sidebar">
+            <h3>Navigation</h3>
+            <ul>
+                <li><a href="#overview">Overview</a></li>
+                <li><a href="#api">REST API</a></li>
+                <li><a href="#agent-integration">Agent Integration</a></li>
+                <li><a href="#mcp">MCP Server</a></li>
+                <li><a href="/docs/recording-script">Recording Script</a></li>
+                <li><a href="/docs" target="_blank">OpenAPI / Swagger &rarr;</a></li>
             </ul>
-            <p style="margin-top: 1rem;">
-                Interactive API Explorer: <a href="/docs" target="_blank" style="color: #e08a5a;">Swagger UI (/docs)</a> | <a href="/openapi.json" target="_blank" style="color: #e08a5a;">OpenAPI JSON</a>
-            </p>
-        </section>
+        </aside>
 
-        <section style="background: #111; border: 1px solid #222; padding: 1.5rem; border-radius: 8px; margin-top: 2rem;">
-            <h2 style="color: #e08a5a; margin-top: 0;">2. Agent Integration</h2>
-            <p>Autonomous AI agents can seamlessly interact and transact via the <strong>x402 payment flow</strong> using USDC on Base:</p>
-            <ol style="margin-top: 0.5rem; padding-left: 1.5rem;">
-                <li><strong>Request:</strong> Agent makes an API request to a paid endpoint (e.g. sample buyout).</li>
-                <li><strong>402 Response:</strong> Server returns HTTP 402 with payment requirements (USDC asset address, merchant pay-to address, network, amount).</li>
-                <li><strong>Payment & Retry:</strong> Agent submits USDC transaction on Base and retries the request with the payment proof header.</li>
-                <li><strong>Fulfilment:</strong> Server verifies settlement and issues the dataset buyout licence.</li>
-            </ol>
-        </section>
+        <main class="docs-content">
+            <section id="overview">
+                <h1>Library Documentation</h1>
+                <p>Welcome to the Open Voices Library. This platform provides verified ethnic-group English accent sets designed for high-fidelity speech synthesis, voice cloning, and AI agent workflows.</p>
+                
+                <div class="card">
+                    <h3 style="margin-top: 0; color: #e08a5a;">Key Features</h3>
+                    <ul style="margin-bottom: 0;">
+                        <li><strong>Verified Accent Sets:</strong> Authenticated speaker samples categorized by ethnic group, gender, age, and country.</li>
+                        <li><strong>Flexible Clip Lengths:</strong> Available in 30s quick previews, 1-minute standard sets, and 3-minute comprehensive packages.</li>
+                        <li><strong>Buyout Licence:</strong> Royalty-free perpetual buyout options for commercial synthetic voice training.</li>
+                        <li><strong>Pilot Countries:</strong> Active coverage across primary global English-speaking demographics and regional linguistic clusters.</li>
+                    </ul>
+                </div>
+            </section>
 
-        <section style="background: #111; border: 1px solid #222; padding: 1.5rem; border-radius: 8px; margin-top: 2rem;">
-            <h2 style="color: #e08a5a; margin-top: 0;">3. Model Context Protocol (MCP)</h2>
-            <p>AI coding assistants and MCP clients can connect to our MCP endpoint hosted at <code>POST /mcp</code> using JSON-RPC.</p>
-            <p>Registered MCP Tools available in <code>app/mcp_server.py</code>:</p>
-            <ul style="margin-top: 0.5rem;">
-                <li><code>search_voices</code> — Filter ethnic voice sample sets.</li>
-                <li><code>list_regions</code> — Retrieve pilot countries and coverage metadata.</li>
-                <li><code>get_voice_sample</code> — Inspect voice details and sample records.</li>
-                <li><code>purchase_voice_licence</code> — Procure voice usage or buyout licences.</li>
-                <li><code>verify_licence</code> — Cryptographically check licence authenticity.</li>
-            </ul>
-        </section>
-    </main>
+            <section id="api">
+                <h2>REST API Reference</h2>
+                <p>Our complete REST API enables programmatic catalogue exploration, automated minute purchases, sample acquisitions, script rendering, and usage analytics.</p>
+
+                <h3>Authentication</h3>
+                <ul>
+                    <li><code>POST /api/v1/auth/register</code> — Register a new account.</li>
+                    <li><code>POST /api/v1/auth/login</code> — Authenticate session by email.</li>
+                    <li><code>GET /api/v1/auth/me</code> — Retrieve current user profile.</li>
+                    <li><code>POST /api/v1/auth/logout</code> — Terminate current session.</li>
+                </ul>
+
+                <h3>Catalogue</h3>
+                <ul>
+                    <li><code>GET /api/v1/voices</code> — Query voices with filters: <code>ethnic_group</code>, <code>gender</code>, <code>age_group</code>, <code>country</code>.</li>
+                    <li><code>GET /api/v1/regions</code> — List available pilot countries and metadata.</li>
+                    <li><code>GET /api/v1/trending</code> — Retrieve usage statistics and trending ethnic groups.</li>
+                    <li><code>GET /api/v1/recording-script</code> — Fetch the shared field recording script text.</li>
+                </ul>
+
+                <h3>Minutes & Rendering</h3>
+                <ul>
+                    <li><code>GET /api/v1/minutes</code> — Check remaining synthesis minutes.</li>
+                    <li><code>POST /api/v1/voices/{id}/minutes/purchase</code> — Purchase rendering minutes for a voice.</li>
+                    <li><code>POST /api/v1/renders</code> — Synthesize script audio using purchased voice minutes.</li>
+                </ul>
+
+                <h3>Licences & Samples</h3>
+                <ul>
+                    <li><code>GET /api/v1/licences</code> — Inspect acquired usage and buyout licences.</li>
+                    <li><code>POST /api/v1/voices/{id}/sample/purchase</code> — Purchase full verified sample set buyout.</li>
+                    <li><code>GET /api/v1/voices/{id}/sample</code> — Access secured sample archive for acquired voices.</li>
+                </ul>
+            </section>
+
+            <section id="agent-integration">
+                <h2>Autonomous Agent Integration & x402 Payments</h2>
+                <p>Autonomous AI agents can seamlessly discover, transact, and acquire voice models programmatically via the standardized <strong>x402 payment flow</strong>.</p>
+                
+                <div class="card">
+                    <p><strong>Config Endpoint:</strong> <code>GET /api/v1/x402/config</code></p>
+                    <table>
+                        <tr><th>Parameter</th><th>Value / Description</th></tr>
+                        <tr><td>Network Name</td><td><code id="x402-network-name">Base Mainnet / Testnet</code></td></tr>
+                        <tr><td>Network ID</td><td><code id="x402-network">base-sepolia</code></td></tr>
+                        <tr><td>USDC Asset</td><td><code id="x402-usdc-asset">0x833589fCD6eDb6E08f4c7C32D4f71b54bdA02913</code></td></tr>
+                        <tr><td>Pay-To Address</td><td><code id="x402-pay-to">0xOpenVoicesMerchantTreasuryAddress...</code></td></tr>
+                    </table>
+                </div>
+
+                <h3>HTTP 402 Payment Required Flow</h3>
+                <ol>
+                    <li><strong>Request:</strong> Agent makes an API request to a protected endpoint (e.g. <code>POST /api/v1/voices/{id}/sample/purchase</code>).</li>
+                    <li><strong>402 Challenge:</strong> The server responds with <code>HTTP 402 Payment Required</code>, including required asset specifications and payment destination.</li>
+                    <li><strong>Settlement:</strong> Agent signs and broadcasts the USDC transaction on Base.</li>
+                    <li><strong>Proof Header:</strong> Agent retries the API request with the transaction hash or cryptographic payment proof in the <code>X-PAYMENT</code> header.</li>
+                    <li><strong>Fulfilment:</strong> Server validates settlement via on-chain verifiers and returns the <code>X-PAYMENT-RESPONSE</code> alongside the requested payload or buyout licence.</li>
+                </ol>
+
+                <h3>cURL Example</h3>
+                <pre><code>curl -X POST https://voices.open-voices.ai/api/v1/voices/v_99/sample/purchase \
+  -H "Authorization: Bearer agent_token_abc123" \
+  -H "X-PAYMENT: base:0x402txhash..."</code></pre>
+            </section>
+
+            <section id="mcp">
+                <h2>Model Context Protocol (MCP) Server</h2>
+                <p>AI coding assistants, Claude desktop, and custom MCP clients can connect to our Model Context Protocol endpoint hosted at <code>POST /mcp</code> supporting JSON-RPC 2.0 over standard transports.</p>
+
+                <h3>Available MCP Tools</h3>
+                <ul>
+                    <li><code>list_voices</code> — Query and filter ethnic voice sample sets.</li>
+                    <li><code>get_voice</code> — Retrieve granular metadata and sample availability for a specific voice ID.</li>
+                    <li><code>list_regions</code> — List active pilot countries and regional accents.</li>
+                    <li><code>purchase_voice_sample</code> — Execute automated sample buyout via agent balance.</li>
+                    <li><code>get_licence</code> — Verify and inspect cryptographic buyout licence records.</li>
+                </ul>
+
+                <h3>JSON-RPC 2.0 Example</h3>
+                <pre><code>{
+  "jsonrpc": "2.0",
+  "method": "call_tool",
+  "params": {
+    "name": "list_voices",
+    "arguments": {
+      "ethnic_group": "African American",
+      "gender": "female"
+    }
+  },
+  "id": 1
+}</code></pre>
+            </section>
+        </main>
+    </div>
+
+    <script>
+        // Fetch live x402 config if available to keep documentation in sync
+        fetch('/api/v1/x402/config')
+            .then(res => res.json())
+            .then(data => {
+                if (data.network_name) document.getElementById('x402-network-name').textContent = data.network_name;
+                if (data.network) document.getElementById('x402-network').textContent = data.network;
+                if (data.usdc_asset) document.getElementById('x402-usdc-asset').textContent = data.usdc_asset;
+                if (data.pay_to) document.getElementById('x402-pay-to').textContent = data.pay_to;
+            })
+            .catch(() => {});
+    </script>
 </body>
 </html>

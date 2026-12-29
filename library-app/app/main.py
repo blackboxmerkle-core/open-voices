@@ -6,18 +6,21 @@ import uuid
 from contextlib import asynccontextmanager
 from pathlib import Path
 from typing import Any
+from urllib.parse import quote
 
 from fastapi import Depends, FastAPI, Header, HTTPException, Query, Request, Response, status
-from fastapi.responses import FileResponse, HTMLResponse, JSONResponse
+from fastapi.responses import FileResponse, HTMLResponse, JSONResponse, RedirectResponse
 from fastapi.staticfiles import StaticFiles
 from fastapi.templating import Jinja2Templates
 
 from app.auth import (
     SESSION_COOKIE_NAME,
+    authenticate_user,
     extract_token,
-    login_or_create_user,
     logout_session,
+    register_user,
     resolve_user,
+    safe_next_url,
 )
 from app.config import Settings, get_settings
 from app.database import AGE_GROUP_RANGES, get_clips, get_connection, get_listable_voice, get_recording_script, init_db, utc_now_iso
@@ -31,6 +34,7 @@ from app.models import (
     MinuteBalanceOut,
     MinutePurchaseRequest,
     RegionOut,
+    RegisterRequest,
     RenderOut,
     RenderRequest,
     SamplePurchaseOut,
@@ -150,6 +154,15 @@ def create_app() -> FastAPI:
         finally:
             conn.close()
 
+    def _is_https(request: Request) -> bool:
+        return request.url.scheme == 'https' or request.headers.get('x-forwarded-proto', '').split(',')[0].strip().lower() == 'https'
+
+    def _set_session_cookie(response: Response, request: Request, token: str) -> None:
+        response.set_cookie(key=SESSION_COOKIE_NAME, value=token, httponly=True, samesite='lax', secure=_is_https(request), max_age=60 * 60 * 24 * 7)
+
+    def get_optional_user(token: str | None = Depends(extract_token), conn=Depends(get_db)) -> dict[str, Any] | None:
+        return resolve_user(conn, token)
+
     def get_current_user(
         token: str | None = Depends(extract_token),
         conn=Depends(get_db),
@@ -172,40 +185,44 @@ def create_app() -> FastAPI:
 
     # ── Web UI ──────────────────────────────────────────────────────────
     @app.get("/docs/library", response_class=HTMLResponse, include_in_schema=False)
-    def docs_library(request: Request):
+    def docs_library(request: Request, conn=Depends(get_db), user=Depends(get_optional_user)):
         settings = get_settings()
         return templates.TemplateResponse(
             request=request,
             name="docs.html",
             context={
                 "app_title": settings.app_title,
+                "user": user,
                 "x402_network": settings.x402_network,
                 "x402_network_name": settings.x402_network_name,
                 "x402_usdc_asset": settings.x402_usdc_asset,
                 "x402_pay_to": settings.x402_pay_to,
+                "recording_script": get_recording_script(conn),
             },
         )
 
     @app.get("/docs/recording-script", response_class=HTMLResponse, include_in_schema=False)
-    def docs_recording_script(request: Request, conn=Depends(get_db)):
+    def docs_recording_script(request: Request, conn=Depends(get_db), user=Depends(get_optional_user)):
         settings = get_settings()
         return templates.TemplateResponse(
             request=request,
             name="recording_script.html",
             context={
                 "app_title": settings.app_title,
+                "user": user,
                 "recording_script": get_recording_script(conn),
             },
         )
 
     @app.get("/", response_class=HTMLResponse, include_in_schema=False)
-    def index(request: Request, conn=Depends(get_db)):
+    def index(request: Request, conn=Depends(get_db), user=Depends(get_optional_user)):
         settings = get_settings()
         return templates.TemplateResponse(
             request=request,
             name="index.html",
             context={
                 "app_title": settings.app_title,
+                "user": user,
                 "x402_network": settings.x402_network,
                 "x402_network_name": settings.x402_network_name,
                 "x402_usdc_asset": settings.x402_usdc_asset,
@@ -215,6 +232,30 @@ def create_app() -> FastAPI:
                 "age_group_ranges": AGE_GROUP_RANGES,
             },
         )
+
+    @app.get("/signin", response_class=HTMLResponse, include_in_schema=False)
+    def signin(request: Request, next: str | None = Query(default=None), mode: str = Query(default='signin'), user=Depends(get_optional_user)):
+        settings = get_settings()
+        next_url = safe_next_url(next, '/dashboard')
+        if user is not None:
+            return RedirectResponse(url=next_url, status_code=302)
+        return templates.TemplateResponse(request=request, name="signin.html", context={"app_title": settings.app_title, "user": None, "next_url": next_url, "mode": ('signup' if mode == 'signup' else 'signin')})
+
+    @app.get("/dashboard", response_class=HTMLResponse, include_in_schema=False)
+    def dashboard(request: Request, voice: str | None = Query(default=None), user=Depends(get_optional_user)):
+        settings = get_settings()
+        if user is None:
+            target = f'/dashboard?voice={quote(voice, safe="")}' if voice else '/dashboard'
+            return RedirectResponse(url=f'/signin?next={quote(target, safe="")}', status_code=302)
+        return templates.TemplateResponse(request=request, name="dashboard.html", context={"app_title": settings.app_title, "user": user, "selected_voice": voice or '', "renderer_backend": settings.renderer_backend})
+
+    @app.get("/purchase", response_class=HTMLResponse, include_in_schema=False)
+    def purchase(request: Request, voice: str | None = Query(default=None), user=Depends(get_optional_user)):
+        settings = get_settings()
+        if user is None:
+            target = f'/purchase?voice={quote(voice, safe="")}' if voice else '/purchase'
+            return RedirectResponse(url=f'/signin?next={quote(target, safe="")}', status_code=302)
+        return templates.TemplateResponse(request=request, name="purchase.html", context={"app_title": settings.app_title, "user": user, "selected_voice": voice or '', "x402_network": settings.x402_network, "x402_network_name": settings.x402_network_name, "x402_usdc_asset": settings.x402_usdc_asset, "x402_pay_to": settings.x402_pay_to, "allow_stub_checkout": settings.allow_stub_checkout})
     @app.get("/health", tags=["system"])
     def health():
         settings = get_settings()
@@ -243,26 +284,27 @@ def create_app() -> FastAPI:
         }
 
     # ── Auth ────────────────────────────────────────────────────────────
+    @app.post('/api/v1/auth/register', response_model=LoginResponse, status_code=201, tags=['auth'])
+    def register(body: RegisterRequest, request: Request, response: Response, conn=Depends(get_db)):
+        user, token = register_user(conn, body.email, body.password, body.display_name)
+        _set_session_cookie(response, request, token)
+        return LoginResponse(user=UserOut(**user), session_token=token)
+
     @app.post("/api/v1/auth/login", response_model=LoginResponse, tags=["auth"])
-    def login(body: LoginRequest, response: Response, conn=Depends(get_db)):
-        user, token = login_or_create_user(conn, body.email, body.display_name)
-        response.set_cookie(
-            key=SESSION_COOKIE_NAME,
-            value=token,
-            httponly=True,
-            samesite="lax",
-            max_age=60 * 60 * 24 * 7,
-        )
+    def login(body: LoginRequest, request: Request, response: Response, conn=Depends(get_db)):
+        user, token = authenticate_user(conn, body.email, body.password)
+        _set_session_cookie(response, request, token)
         return LoginResponse(user=UserOut(**user), session_token=token)
 
     @app.post("/api/v1/auth/logout", tags=["auth"])
     def logout(
+        request: Request,
         response: Response,
         token: str | None = Depends(extract_token),
         conn=Depends(get_db),
     ):
         logout_session(conn, token)
-        response.delete_cookie(SESSION_COOKIE_NAME)
+        response.delete_cookie(SESSION_COOKIE_NAME, secure=_is_https(request))
         return {"status": "logged_out"}
 
     @app.get("/api/v1/auth/me", response_model=UserOut, tags=["auth"])

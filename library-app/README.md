@@ -4,13 +4,11 @@ The standalone, server-hosted catalogue for **Open Voices**: specific ethnic aud
 
 Each catalogue entry is a **sample set** (called a "voice" in the API): one ethnic group, gender, age group and country, with three English clips of 30 s, 1 min and 3 min. Only approved sets are listed.
 
-* **Login** (prototype email login, session cookie or Bearer token)
-* **Trending dashboard** (usage-based ranking of ethnic groups)
-* **Four filters**, in this order: ethnic group, gender, age and country
-* **Coverage map** (Leaflet + OpenStreetMap) with one marker per country
-* **Buy rendering minutes against a voice** (prototype stub checkout, or x402 USDC on Base Sepolia testnet)
-* **Paste an English script and render it** in the selected voice's accent, with minutes deducted and a buyout licence issued
-* **Docs**: API, Agent Integration and MCP, including the recording script
+* **Account**: Email+password registration and sign-in (scrypt hashing), session cookies (Secure over HTTPS), local-only `?next=` redirects.
+* **Dashboard**: Script Render Studio, Recent Renders, Account Library with minute balances and licences.
+* **Purchase**: Dedicated prototype checkout page.
+* **Catalogue**: Trending dashboard, four filters (ethnic group, gender, age, country), coverage map.
+* **Docs**: Two-column layout with left sidebar (`.docs-sidebar`) for API, Agent Integration, MCP, Recording Script.
 
 > **Roadmap:** multi-speaker **dialogues** are planned and not built. See [`DESIGN.md`](./DESIGN.md) and [`EXECUTION_PLAN.md`](./EXECUTION_PLAN.md).
 

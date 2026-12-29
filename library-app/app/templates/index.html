@@ -101,8 +101,6 @@
         .btn-secondary { background: var(--paper-2); border: 1px solid var(--rule); color: var(--ink); }
         .btn-secondary:hover { background: var(--paper-3); }
         .btn-accent { background: var(--accent); }
-        .recording-script-text { white-space: pre-line; overflow-wrap: anywhere; max-height: 18rem; overflow-y: auto; margin-top: 12px; padding: 16px; background: #1a1a1a; border-left: 4px solid #e08a5a; }
-        #recording-script-section summary { cursor: pointer; font-weight: 600; color: #f0a070; }
         .btn-accent:hover { background: #f0a070; }
         .btn-danger { background: var(--terracotta); color: #fff; }
         .btn-danger:hover { background: var(--terracotta-deep); }
@@ -272,15 +270,20 @@
 </head>
 <body>
     <header class="app-header">
-        <div class="brand-container">
+        <a href="/" class="brand-container">
             <img src="/static/open-voices-logo.svg" alt="Open Voices logo" class="brand-logo" width="40" height="40">
             <span class="brand-title">Open Voices Library</span>
-        </div>
+        </a>
         <div class="header-nav">
+            <a href="/">Catalogue</a>
             <a href="/docs/library">Docs</a>
         </div>
         <div id="auth-container" class="auth-bar">
-            <span>Checking authentication...</span>
+            {% if user %}
+            <span class="auth-email">{{ user.email }}</span> <a href="/dashboard" class="btn btn-sm">Dashboard</a> <button class="btn btn-secondary btn-sm" onclick="handleLogout()">Sign Out</button>
+            {% else %}
+            <a href="/signin" class="btn btn-sm">Sign In</a>
+            {% endif %}
         </div>
     </header>
     <div class="container">
@@ -384,112 +387,7 @@
 
         </section>
 
-        <div class="grid-two">
-            <!-- 3. Buy Minutes Section -->
-            <section class="section-panel" id="minutes-section">
-                <div class="section-header">
-                    <div>
-                        <h2 class="section-title">Buy Rendering Minutes</h2>
-                        <p class="section-subtitle">Buy rendering minutes against a chosen ethnic-group English accent voice</p>
-                    </div>
-                </div>
 
-                <div id="balance-summary-container">
-                    <p style="color: var(--text-muted); font-size:0.85rem; margin-bottom: 12px;">Sign in to view your current voice minute balances.</p>
-                </div>
-
-                <form id="purchase-minutes-form" onsubmit="handlePurchaseMinutes(event)">
-                    <div class="form-group" style="margin-bottom: 12px;">
-                        <label for="purchase-voice-select">Accent voice (sample set)</label>
-                        <select id="purchase-voice-select" class="form-control" required>
-                            <option value="">Select a voice...</option>
-                        </select>
-                    </div>
-                    <div class="form-group" style="margin-bottom: 16px;">
-                        <label for="purchase-minutes-input">Minutes to Purchase</label>
-                        <input type="number" id="purchase-minutes-input" class="form-control" min="1" max="1000" value="5" required>
-                    </div>
-                    <button type="submit" class="btn btn-accent" style="width: 100%; justify-content: center;">
-                        Buy Minutes (Prototype Stub Checkout)
-                    </button>
-                </form>
-                <div style="margin-top: 14px; font-size: 0.75rem; color: var(--text-muted); line-height: 1.4;">
-                    <strong>Notice:</strong> Human web purchases are simulated via stub mode in this evaluation build. Autonomous agents perform machine-to-machine checkout using USDC on <strong>{{ x402_network_name }}</strong> against this identical endpoint.
-                </div>
-            </section>
-
-            <!-- 4. Studio Section -->
-            <section class="section-panel" id="studio-section">
-                <div class="section-header">
-                    <div>
-                        <h2 class="section-title">Script Render Studio</h2>
-                        <p class="section-subtitle">Paste an English script and render it in the selected voice's ethnic-group English accent</p>
-                    </div>
-                </div>
-
-                <form id="render-form" onsubmit="handleRenderScript(event)">
-                    <div class="form-group" style="margin-bottom: 12px;">
-                        <label for="studio-voice-select">Accent voice (sample set)</label>
-                        <select id="studio-voice-select" class="form-control" required>
-                            <option value="">Select a voice...</option>
-                        </select>
-                    </div>
-                    <div class="form-group" style="margin-bottom: 16px;">
-                        <label for="studio-script-input">Script Text</label>
-                        <textarea id="studio-script-input" class="form-control" rows="4" placeholder="Paste an English script to render in this accent..." required></textarea>
-                    </div>
-                    <div style="display:flex; justify-content:space-between; align-items:center;">
-                        <span style="font-size:0.75rem; color: var(--text-muted);">Backend: <code>{{ renderer_backend }}</code></span>
-                        <button type="submit" class="btn" id="render-submit-btn">Render Script</button>
-                    </div>
-                </form>
-
-                <div style="margin-top: 12px; font-size: 0.75rem; color: var(--text-muted);">
-                    * Prototype renders placeholder WAV audio standing in for English speech in the selected accent; calculated duration is deducted from your minute balance for that voice.
-                </div>
-            </section>
-        </div>
-
-        <!-- Recent Renders -->
-        <section class="section-panel">
-            <div class="section-header">
-                <div>
-                    <h2 class="section-title">Recent Studio Renders</h2>
-                    <p class="section-subtitle">History of rendered audio and cryptographic generation proofs</p>
-                </div>
-                <button class="btn btn-secondary btn-sm" onclick="fetchRenders()">Refresh Renders</button>
-            </div>
-            <div id="renders-table-container" style="overflow-x: auto;">
-                <p style="color: var(--text-muted); font-size: 0.85rem;">No renders found.</p>
-            </div>
-        </section>
-
-        <!-- 5. Licences & Agent Access -->
-        <section class="section-panel" id="agent-access">
-            <div class="section-header">
-                <div>
-                    <h2 class="section-title">Licences & Agent Access (MCP + REST + x402)</h2>
-                    <p class="section-subtitle">Access protocols for autonomous actors and verified user ownership records</p>
-                </div>
-            </div>
-
-            <h3 style="font-size: 0.95rem; font-weight: 600; margin-bottom: 8px;">Your Verified Licences</h3>
-            <div id="licences-container" style="overflow-x: auto; margin-bottom: 24px;">
-                <p style="color: var(--text-muted); font-size: 0.85rem;">Sign in to view your registered licences.</p>
-            </div>
-
-            <h3 style="font-size: 0.95rem; font-weight: 600; margin-bottom: 8px;">Autonomous Agent Integration Specs</h3>
-            <div class="config-card">
-                <div><span class="key">OpenAPI Documentation:</span> <a href="/docs" target="_blank" class="val">/docs</a></div>
-                <div><span class="key">MCP JSON-RPC Endpoint:</span> <span class="val">POST /mcp</span></div>
-                <div><span class="key">MCP Registered Tools:</span> <span class="val">search_voices, list_regions, get_voice_sample, purchase_voice_licence, verify_licence</span></div>
-                <div style="margin-top: 6px;"><span class="key">x402 Protocol:</span> <span class="val">RFC compliant HTTP 402 Micropayments</span></div>
-                <div><span class="key">Settlement Network:</span> <span class="val">{{ x402_network }} ({{ x402_network_name }})</span></div>
-                <div><span class="key">USDC Asset Address:</span> <span class="val">{{ x402_usdc_asset }}</span></div>
-                <div><span class="key">Merchant Pay-To Address:</span> <span class="val">{{ x402_pay_to }}</span></div>
-                <div style="margin-top: 6px; color: var(--warning);">Note: Environment configured for Testnet only. Multi-speaker Dialogues are planned for an upcoming milestone.</div>
-            </div>
-        </section>
     </div>
 
     <script>
@@ -558,69 +456,30 @@
             const container = document.getElementById('auth-container');
             try {
                 const res = await apiFetch('/api/v1/auth/me');
-                if (res.ok && res.data && res.data.authenticated) {
+                if (res.ok && res.data && res.data.id) {
                     currentUser = res.data;
                     container.innerHTML = `
-                        <span>Signed in as <strong>${escapeHtml(currentUser.email)}</strong></span>
+                        <span class="auth-email">${escapeHtml(currentUser.email)}</span> 
+                        <a href="/dashboard" class="btn btn-sm">Dashboard</a> 
                         <button class="btn btn-secondary btn-sm" onclick="handleLogout()">Sign Out</button>
                     `;
-                    fetchBalances();
-                    fetchLicences();
-                    fetchRenders();
                 } else {
                     currentUser = null;
-                    container.innerHTML = `
-                        <input type="email" id="auth-email-input" placeholder="user@example.com" required>
-                        <button class="btn btn-sm" onclick="handleLogin()">Sign In</button>
-                    `;
-                    renderLoggedOutStates();
+                    container.innerHTML = `<a href="/signin" class="btn btn-sm">Sign In</a>`;
                 }
             } catch (err) {
                 currentUser = null;
-                container.innerHTML = `
-                    <input type="email" id="auth-email-input" placeholder="user@example.com" required>
-                    <button class="btn btn-sm" onclick="handleLogin()">Sign In</button>
-                `;
-                renderLoggedOutStates();
-            }
-        }
-
-        async function handleLogin() {
-            const input = document.getElementById('auth-email-input');
-            const email = input ? input.value.trim() : '';
-            if (!email) {
-                notify('Please enter a valid email address');
-                return;
-            }
-            try {
-                await apiFetch('/api/v1/auth/login', {
-                    method: 'POST',
-                    body: JSON.stringify({ email })
-                });
-                notify(`Logged in as ${email}`, 'success');
-                checkAuth();
-            } catch (err) {
-                notify(err.message);
+                container.innerHTML = `<a href="/signin" class="btn btn-sm">Sign In</a>`;
             }
         }
 
         async function handleLogout() {
             try {
                 await apiFetch('/api/v1/auth/logout', { method: 'POST' });
-                notify('Logged out successfully', 'success');
-                checkAuth();
+                window.location.reload();
             } catch (err) {
                 notify(err.message);
             }
-        }
-
-        function renderLoggedOutStates() {
-            document.getElementById('balance-summary-container').innerHTML =
-                '<p style="color: var(--text-muted); font-size:0.85rem; margin-bottom: 12px;">Sign in to view your active minute balances.</p>';
-            document.getElementById('licences-container').innerHTML =
-                '<p style="color: var(--text-muted); font-size: 0.85rem;">Sign in to inspect granted licences.</p>';
-            document.getElementById('renders-table-container').innerHTML =
-                '<p style="color: var(--text-muted); font-size: 0.85rem;">Sign in to view past renders.</p>';
         }
 
         // Map Section
@@ -753,226 +612,14 @@
                     <div class="voice-meta" style="font-family:monospace; font-size:0.75rem; overflow-wrap:anywhere;" title="${escapeHtml(v.sample_id)}">${escapeHtml(v.bcp47_private_use)}</div>
                     ${v.preview_url ? `<audio controls src="${escapeHtml(v.preview_url)}" preload="none"></audio>` : ''}
                     <div class="voice-actions">
-                        <button class="btn btn-secondary btn-sm" onclick="selectForPurchase('${escapeHtml(v.id)}')">Buy Minutes</button>
-                        <button class="btn btn-secondary btn-sm" onclick="selectForStudio('${escapeHtml(v.id)}')">Use in Studio</button>
+                        <a href="/purchase?voice=${encodeURIComponent(v.id)}" class="btn btn-sm">Buy Minutes</a>
+                        <a href="/dashboard?voice=${encodeURIComponent(v.id)}" class="btn btn-secondary btn-sm">Use in Studio</a>
                     </div>
                 </div>
             `}).join('');
         }
 
-        function populateVoiceDropdowns(voices) {
-            const purchaseSelect = document.getElementById('purchase-voice-select');
-            const studioSelect = document.getElementById('studio-voice-select');
 
-            const options = voices.map(v =>
-                `<option value="${escapeHtml(v.id)}">${escapeHtml(v.ethnic_group)} English, ${escapeHtml(v.country)}, ${escapeHtml(v.gender)}, ${escapeHtml(v.age_group.replace('-', ' '))} (${escapeHtml(v.age_range)})</option>`
-            ).join('');
-            purchaseSelect.innerHTML = '<option value="">Select a voice...</option>' + options;
-            studioSelect.innerHTML = '<option value="">Select a voice...</option>' + options;
-        }
-
-        function selectForPurchase(voiceId) {
-            const select = document.getElementById('purchase-voice-select');
-            select.value = voiceId;
-            document.getElementById('minutes-section').scrollIntoView({ behavior: 'smooth' });
-        }
-
-        function selectForStudio(voiceId) {
-            const select = document.getElementById('studio-voice-select');
-            select.value = voiceId;
-            document.getElementById('studio-section').scrollIntoView({ behavior: 'smooth' });
-        }
-
-        // Buy Minutes Section
-        async function fetchBalances() {
-            if (!currentUser) return;
-            const container = document.getElementById('balance-summary-container');
-            try {
-                const res = await apiFetch('/api/v1/minutes');
-                if (res.ok) {
-                    const balances = res.data;
-                    const keys = Object.keys(balances || {});
-                    if (keys.length === 0) {
-                        container.innerHTML = '<p style="color: var(--text-muted); font-size:0.85rem; margin-bottom: 12px;">No minute balances active. Purchase below to synthesize audio.</p>';
-                        return;
-                    }
-                    container.innerHTML = `
-                        <div class="balance-badge-grid">
-                            ${keys.map(k => `
-                                <div class="balance-chip">
-                                    Voice: <strong>${escapeHtml(k)}</strong> — Balance: <strong>${escapeHtml(balances[k])} min</strong>
-                                </div>
-                            `).join('')}
-                        </div>
-                    `;
-                }
-            } catch (err) {
-                container.innerHTML = '<p style="color: var(--danger); font-size:0.85rem;">Failed to fetch balances.</p>';
-            }
-        }
-
-        async function handlePurchaseMinutes(e) {
-            e.preventDefault();
-            if (!currentUser) {
-                notify('Please sign in before purchasing minutes.');
-                return;
-            }
-            const voiceId = document.getElementById('purchase-voice-select').value;
-            const minutes = parseInt(document.getElementById('purchase-minutes-input').value, 10);
-
-            if (!voiceId || !minutes || minutes <= 0) {
-                notify('Select a voice and enter a valid positive duration');
-                return;
-            }
-
-            try {
-                const res = await apiFetch(`/api/v1/voices/${voiceId}/minutes/purchase`, {
-                    method: 'POST',
-                    body: JSON.stringify({
-                        minutes: minutes,
-                        checkout_mode: 'stub'
-                    })
-                });
-                if (res.ok) {
-                    notify(`Successfully credited ${minutes} minutes (stub checkout)!`, 'success');
-                    fetchBalances();
-                }
-            } catch (err) {
-                notify('Purchase failed: ' + err.message);
-            }
-        }
-
-        // Render Studio Section
-        async function handleRenderScript(e) {
-            e.preventDefault();
-            if (!currentUser) {
-                notify('Please sign in to render scripts.');
-                return;
-            }
-            const voiceId = document.getElementById('studio-voice-select').value;
-            const scriptText = document.getElementById('studio-script-input').value.trim();
-            const submitBtn = document.getElementById('render-submit-btn');
-
-            if (!voiceId || !scriptText) {
-                notify('Please select a voice and enter script text');
-                return;
-            }
-
-            submitBtn.disabled = true;
-            submitBtn.textContent = 'Rendering...';
-
-            try {
-                const res = await apiFetch('/api/v1/renders', {
-                    method: 'POST',
-                    body: JSON.stringify({
-                        voice_id: voiceId,
-                        script_text: scriptText
-                    })
-                });
-                if (res.ok) {
-                    notify('Script synthesized successfully!', 'success');
-                    document.getElementById('studio-script-input').value = '';
-                    fetchBalances();
-                    fetchRenders();
-                }
-            } catch (err) {
-                notify('Synthesis render failed: ' + err.message);
-            } finally {
-                submitBtn.disabled = false;
-                submitBtn.textContent = 'Render Script';
-            }
-        }
-
-        async function fetchRenders() {
-            if (!currentUser) return;
-            const container = document.getElementById('renders-table-container');
-            try {
-                const res = await apiFetch('/api/v1/renders');
-                if (res.ok) {
-                    const renders = res.data;
-                    if (!renders || renders.length === 0) {
-                        container.innerHTML = '<p style="color: var(--text-muted); font-size: 0.85rem;">No renders generated yet.</p>';
-                        return;
-                    }
-
-                    container.innerHTML = `
-                        <table class="data-table">
-                            <thead>
-                                <tr>
-                                    <th>Timestamp</th>
-                                    <th>Voice</th>
-                                    <th>Audio Output</th>
-                                    <th>Duration</th>
-                                    <th>Deducted</th>
-                                    <th>Licence ID</th>
-                                    <th>SHA-256 Hash</th>
-                                </tr>
-                            </thead>
-                            <tbody>
-                                ${renders.map(r => `
-                                    <tr>
-                                        <td>${escapeHtml(r.created_at ? new Date(r.created_at).toLocaleString() : 'Recent')}</td>
-                                        <td><strong>${escapeHtml(r.voice_id || 'N/A')}</strong></td>
-                                        <td>
-                                            ${r.audio_url ? `<audio controls src="${escapeHtml(r.audio_url)}" preload="none"></audio>` : 'Processing'}
-                                        </td>
-                                        <td>${escapeHtml(r.duration_seconds !== undefined ? r.duration_seconds + 's' : 'N/A')}</td>
-                                        <td>${escapeHtml(r.minutes_deducted !== undefined ? r.minutes_deducted + ' min' : 'N/A')}</td>
-                                        <td><code>${escapeHtml(r.licence ? r.licence.id : (r.licence_id || 'N/A'))}</code></td>
-                                        <td><code title="${escapeHtml(r.sha256_hash || '')}">${escapeHtml((r.sha256_hash || '').slice(0, 12))}...</code></td>
-                                    </tr>
-                                `).join('')}
-                            </tbody>
-                        </table>
-                    `;
-                }
-            } catch (err) {
-                container.innerHTML = '<p style="color: var(--danger); font-size: 0.85rem;">Could not load renders.</p>';
-            }
-        }
-
-        // Licences Section
-        async function fetchLicences() {
-            if (!currentUser) return;
-            const container = document.getElementById('licences-container');
-            try {
-                const res = await apiFetch('/api/v1/licences');
-                if (res.ok) {
-                    const licences = res.data;
-                    if (!licences || licences.length === 0) {
-                        container.innerHTML = '<p style="color: var(--text-muted); font-size: 0.85rem;">No licences registered under this account.</p>';
-                        return;
-                    }
-
-                    container.innerHTML = `
-                        <table class="data-table">
-                            <thead>
-                                <tr>
-                                    <th>Licence ID</th>
-                                    <th>Voice ID</th>
-                                    <th>Type</th>
-                                    <th>Status</th>
-                                    <th>Issued At</th>
-                                </tr>
-                            </thead>
-                            <tbody>
-                                ${licences.map(l => `
-                                    <tr>
-                                        <td><code>${escapeHtml(l.id)}</code></td>
-                                        <td>${escapeHtml(l.voice_id)}</td>
-                                        <td>${escapeHtml(l.licence_type || 'Usage Grant')}</td>
-                                        <td><span style="color: #7d3518;">&#10003; ${escapeHtml(l.status || 'Active')}</span></td>
-                                        <td>${escapeHtml(l.issued_at ? new Date(l.issued_at).toLocaleDateString() : 'N/A')}</td>
-                                    </tr>
-                                `).join('')}
-                            </tbody>
-                        </table>
-                    `;
-                }
-            } catch (err) {
-                container.innerHTML = '<p style="color: var(--danger); font-size: 0.85rem;">Could not load licences.</p>';
-            }
-        }
 
         // Initialisation on Page Load
         window.addEventListener('DOMContentLoaded', () => {
