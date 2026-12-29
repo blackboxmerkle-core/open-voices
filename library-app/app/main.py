@@ -62,8 +62,6 @@ def _voice_to_out(v: dict[str, Any], conn) -> VoiceOut:
         region=v["region"],
         pilot_role=v["pilot_role"],
         ethnic_group=v["ethnic_group"],
-        first_language=v["first_language"],
-        first_language_iso639_3=v["first_language_iso639_3"],
         gender=v["gender"],
         age_group=v["age_group"],
         city=v["city"],
@@ -99,8 +97,8 @@ def create_app() -> FastAPI:
         version="0.1.0",
         description=(
             "Standalone Open Voices Library App prototype: a catalogue of English speech spoken with the "
-            "accent of specific ethnic groups. Search by the speaker's first language, country, ethnic group, "
-            "gender and age group, explore country coverage on a map, buy rendering minutes per voice, "
+            "accent of specific ethnic groups. Filter by ethnic group, gender, age "
+            "and country, explore country coverage on a map, buy rendering minutes per voice, "
             "render pasted English scripts, "
             "and purchase voice samples & licences via REST API, MCP, and x402 (USDC on Base Sepolia testnet)."
         ),
@@ -204,25 +202,29 @@ def create_app() -> FastAPI:
     # ── Catalogue & Regions ─────────────────────────────────────────────
     @app.get("/api/v1/voices", response_model=list[VoiceOut], tags=["catalogue"])
     def list_voices(
-        language: str | None = Query(default=None, description="Speaker's first language: name or ISO 639-3 code (e.g. Bemba, bem)"),
-        country: str | None = Query(default=None, description="Country name or ISO 3166-1 alpha-2 code (e.g. Zambia, ZM)"),
+        request: Request,
         ethnic_group: str | None = Query(default=None, description="Ethnic group (e.g. Bemba, Kikuyu)"),
         gender: str | None = Query(default=None, description="female or male"),
         age_group: str | None = Query(default=None, description="child, teen, young-adult, adult, middle-age or old"),
-        region: str | None = Query(default=None, description="UN region or country (alias)"),
-        q: str | None = Query(default=None, description="Free-text search"),
+        country: str | None = Query(default=None, description="Country name or ISO 3166-1 alpha-2 code (e.g. Zambia, ZM)"),
         conn=Depends(get_db),
     ):
         """List approved sample sets of English spoken with an ethnic group's accent."""
+        unsupported = sorted(set(request.query_params) - {"ethnic_group", "gender", "age_group", "country"})
+        if unsupported:
+            raise HTTPException(
+                status_code=422,
+                detail=(
+                    f"Unsupported filter(s): {', '.join(unsupported)}. "
+                    "Use ethnic_group, gender, age_group and country."
+                ),
+            )
         rows = query_voices(
             conn,
-            language=language,
-            country=country,
             ethnic_group=ethnic_group,
             gender=gender,
             age_group=age_group,
-            region=region,
-            query=q,
+            country=country,
         )
         return [_voice_to_out(r, conn) for r in rows]
 

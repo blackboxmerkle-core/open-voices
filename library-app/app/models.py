@@ -46,8 +46,6 @@ class VoiceOut(BaseModel):
     region: str
     pilot_role: str
     ethnic_group: str
-    first_language: str
-    first_language_iso639_3: str
     gender: str
     age_group: str
     city: str
@@ -82,7 +80,6 @@ class RegionOut(BaseModel):
     latitude: float
     longitude: float
     ethnic_groups: list[str]
-    first_languages: list[str]
     set_count: int
     voice_ids: list[str]
 

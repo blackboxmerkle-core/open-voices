@@ -1,7 +1,7 @@
 """MCP (Model Context Protocol) server for the Open Voices Library App.
 
-Exposes search over approved English accent sample sets (by the speaker's first
-language, country, ethnic group, gender and age group), country coverage,
+Exposes search over approved English accent sample sets (by ethnic group,
+gender, age and country), country coverage,
 sample set inspection, x402 USDC buyout licence purchasing, and licence verification.
 
 Supports:
@@ -28,24 +28,22 @@ MCP_TOOLS: list[dict[str, Any]] = [
         "name": "search_voices",
         "description": (
             "Search approved Open Voices sample sets of English spoken with a specific ethnic group's accent. "
-            "'language' filters by the speaker's first language (name or ISO 639-3 code). Also filter by country, "
-            "ethnic group, gender, age group, or free text."
+            "Filter by ethnic group, gender, age and country."
         ),
         "inputSchema": {
             "type": "object",
             "properties": {
-                "language": {"type": "string", "description": "Speaker's first language, name or ISO 639-3 code (e.g. 'Bemba', 'bem', 'kik')."},
-                "country": {"type": "string", "description": "Country name or ISO 3166-1 alpha-2 code (e.g. 'Zambia', 'ZM')."},
                 "ethnic_group": {"type": "string", "description": "Ethnic group (e.g. 'Bemba', 'Shona-Zezuru', 'Kikuyu')."},
                 "gender": {"type": "string", "enum": ["female", "male"], "description": "Speaker gender."},
                 "age_group": {"type": "string", "enum": ["child", "teen", "young-adult", "adult", "middle-age", "old"], "description": "Speaker age group."},
-                "query": {"type": "string", "description": "Free-text search across sample ID, BCP 47 tag, ethnic group, first language, country and description."},
+                "country": {"type": "string", "description": "Country name or ISO 3166-1 alpha-2 code (e.g. 'Zambia', 'ZM')."},
             },
+            "additionalProperties": False,
         },
     },
     {
         "name": "list_regions",
-        "description": "List catalogue coverage by country and region: coordinates, pilot role, ethnic groups, speakers' first languages and approved set counts.",
+        "description": "List catalogue coverage by country and region: coordinates, pilot role, ethnic groups and approved set counts.",
         "inputSchema": {"type": "object", "properties": {}},
     },
     {
@@ -101,29 +99,14 @@ def _norm(value: str | None) -> str | None:
 
 def query_voices(
     conn: sqlite3.Connection,
-    language: str | None = None,
-    country: str | None = None,
     ethnic_group: str | None = None,
     gender: str | None = None,
     age_group: str | None = None,
-    query: str | None = None,
-    region: str | None = None,
+    country: str | None = None,
 ) -> list[dict[str, Any]]:
-    """Search listable (approved, consented, ID-verified) sample sets.
-
-    `language` matches the speaker's first language. `region` is kept as an alias
-    that matches the UN region or the country.
-    """
+    """Filter listable (approved, consented, ID-verified) sample sets."""
     clauses: list[str] = [LISTABLE_SQL]
     params: list[Any] = []
-    language = _norm(language)
-    if language:
-        clauses.append("(LOWER(first_language) LIKE ? OR LOWER(first_language_iso639_3) = ?)")
-        params.extend([f"%{language}%", language])
-    country = _norm(country)
-    if country:
-        clauses.append("(LOWER(country) LIKE ? OR LOWER(country_iso3166) = ?)")
-        params.extend([f"%{country}%", country])
     ethnic_group = _norm(ethnic_group)
     if ethnic_group:
         clauses.append("LOWER(ethnic_group) LIKE ?")
@@ -137,22 +120,13 @@ def query_voices(
     if age_group:
         clauses.append("REPLACE(LOWER(age_group), ' ', '-') = ?")
         params.append(age_group.replace(" ", "-"))
-    region = _norm(region)
-    if region:
-        clauses.append("(LOWER(region) LIKE ? OR LOWER(country) LIKE ?)")
-        params.extend([f"%{region}%", f"%{region}%"])
-    query = _norm(query)
-    if query:
-        like = f"%{query}%"
-        clauses.append(
-            "(LOWER(name) LIKE ? OR LOWER(sample_id) LIKE ? OR LOWER(bcp47_private_use) LIKE ? "
-            "OR LOWER(ethnic_group) LIKE ? OR LOWER(first_language) LIKE ? OR LOWER(country) LIKE ? "
-            "OR LOWER(description) LIKE ?)"
-        )
-        params.extend([like] * 7)
+    country = _norm(country)
+    if country:
+        clauses.append("(LOWER(country) LIKE ? OR LOWER(country_iso3166) = ?)")
+        params.extend([f"%{country}%", country])
 
     sql = "SELECT * FROM voices WHERE " + " AND ".join(clauses)
-    sql += " ORDER BY country ASC, ethnic_group ASC, gender ASC, age_group ASC"
+    sql += " ORDER BY ethnic_group ASC, gender ASC, age_group ASC, country ASC"
     rows = conn.execute(sql, params).fetchall()
     return [row_to_dict(r) for r in rows]
 
@@ -175,15 +149,12 @@ def query_regions(conn: sqlite3.Connection) -> list[dict[str, Any]]:
                 "latitude": r["latitude"],
                 "longitude": r["longitude"],
                 "ethnic_groups": [],
-                "first_languages": [],
                 "set_count": 0,
                 "voice_ids": [],
             }
         g = grouped[key]
         if r["ethnic_group"] not in g["ethnic_groups"]:
             g["ethnic_groups"].append(r["ethnic_group"])
-        if r["first_language"] not in g["first_languages"]:
-            g["first_languages"].append(r["first_language"])
         g["set_count"] += 1
         g["voice_ids"].append(r["id"])
     return list(grouped.values())
@@ -202,8 +173,6 @@ def voice_summary(v: dict[str, Any]) -> dict[str, Any]:
         "region": v["region"],
         "pilot_role": v["pilot_role"],
         "ethnic_group": v["ethnic_group"],
-        "first_language": v["first_language"],
-        "first_language_iso639_3": v["first_language_iso639_3"],
         "gender": v["gender"],
         "age_group": v["age_group"],
         "approval_status": v["approval_status"],
@@ -236,15 +205,18 @@ def _call_tool(
     arguments: dict[str, Any],
 ) -> dict[str, Any]:
     if name == "search_voices":
+        unsupported = sorted(set(arguments) - {"ethnic_group", "gender", "age_group", "country"})
+        if unsupported:
+            raise ValueError(
+                f"Unsupported filter(s): {', '.join(unsupported)}. "
+                "Use ethnic_group, gender, age_group and country."
+            )
         voices = query_voices(
             conn,
-            language=arguments.get("language"),
-            country=arguments.get("country"),
             ethnic_group=arguments.get("ethnic_group"),
             gender=arguments.get("gender"),
             age_group=arguments.get("age_group"),
-            query=arguments.get("query"),
-            region=arguments.get("region"),
+            country=arguments.get("country"),
         )
         result = [voice_summary(v) for v in voices]
         return {"count": len(result), "voices": result}

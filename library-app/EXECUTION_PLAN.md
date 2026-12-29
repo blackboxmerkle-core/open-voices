@@ -8,26 +8,26 @@ The library app is the core of Open Voices and is built first. The commercial co
 
 Open Voices sells specific ethnic audio voice samples that license authentic accents from countries and regions. Every sample is **English spoken with the accent of an ethnic group**. The catalogue model is every ethnic group in each African country, both genders and six age groups (child, teen, young adult, adult, middle age, old), each as a set of three English clips (30 s, 1 min, 3 min). Licences are buyouts. The jurisdiction is the UK.
 
-The library app must stay standalone and provide: login; search by the speaker's first language; a map of regions covered; buying rendering minutes against a voice; pasting a script and rendering it; and an MCP server, REST API and x402 USDC on Base purchase facility for agents that want samples and licences.
+The library app must stay standalone and provide: login; filters for ethnic group, gender, age and country; a map of regions covered; buying rendering minutes against a voice; pasting a script and rendering it; and an MCP server, REST API and x402 USDC on Base purchase facility for agents that want samples and licences.
 
 ## 2. Phase 1 — Standalone Prototype (Completed, realigned to the spec)
 
 ### Delivered
 * FastAPI server, SQLite database, Jinja2 UI with a Leaflet map.
 * Email login with session cookie and Bearer token.
-* Data model for ethnic-group English accent sets: country (ISO 3166), ethnic group, speaker's first language (ISO 639-3), gender, age group, BCP 47 tag and sample ID, three clips per set (30 s, 1 min, 3 min), consent, ID verification and approval status, and provenance.
+* Data model for ethnic-group English accent sets: ethnic group, gender, age group, country (ISO 3166), BCP 47 tag and sample ID, three clips per set (30 s, 1 min, 3 min), consent, ID verification and approval status, and provenance.
 * Only approved, consented and ID-verified sets are listed or sold.
-* Search by first language, with filters for country, ethnic group, gender and age group, in the UI, REST API and MCP.
+* Filters for ethnic group, gender, age and country, in that order, in the UI, REST API and MCP.
 * Coverage map by country and region.
 * Rendering minutes per voice, and script rendering reported as English in the selected accent (placeholder audio).
 * Buyout licence records for sample purchases and renders.
-* REST API (`/docs`), MCP server (HTTP and stdio), x402 USDC on Base Sepolia testnet.
+* REST API (`/docs`), MCP server (HTTP and stdio), x402 USDC on Base Sepolia testnet. The web UI does not include an x402 demo; x402 sample purchases are for agents through the API and MCP.
 * 24 example sets for Zambia, Zimbabwe, Botswana, Namibia and Kenya (control), adult age groups only.
 
 ### Acceptance criteria
 - [x] `uvicorn app.main:app` starts and creates the database and example sets.
 - [x] The catalogue lists only approved sets of English ethnic-group accents.
-- [x] Search by first language and filters by country, ethnic group, gender and age group work in the API and MCP.
+- [x] Filters by ethnic group, gender, age and country work in the API and MCP.
 - [x] The map shows coverage by country.
 - [x] Minutes can be bought per voice and scripts rendered, with a licence issued.
 - [x] x402 sample purchase and MCP tools work on approved sets and refuse unapproved ones.
@@ -66,4 +66,4 @@ cd library-app
 pytest -v
 ```
 
-The tests cover health and the home page, the English ethnic-accent catalogue, search and filters, the approved-only rule, map coverage, clip previews, login, minutes and rendering, x402 purchases and the MCP tools.
+The tests cover health and the home page, the English ethnic-accent catalogue, search and filters, the approved-only rule, map coverage, clip previews, login, minutes and rendering, x402 purchases, the MCP tools and removal of the old first-language columns.

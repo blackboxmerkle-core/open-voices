@@ -1,6 +1,6 @@
 # Open Voices website
 
-**Open Voices** is a commercially licensable catalogue of consent-verified African-accented English voice samples, tagged by country, ethnic group, first language, gender and age band across Africa's 54 countries, with provenance on every file.
+**Open Voices** is a commercially licensable catalogue of consent-verified African-accented English voice samples, tagged by ethnic group, gender, age band and country across Africa's 54 countries, with provenance on every file.
 
 This folder holds the **Open Voices website**: the commercial Open Voices landing page, a zero-build static site prepared for [Firebase Hosting](https://firebase.google.com/docs/hosting).
 

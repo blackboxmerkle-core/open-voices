@@ -10,8 +10,8 @@ The **Open Voices Library App** is the standalone, server-hosted catalogue for t
 
 ### What the prototype does
 * **Login:** email login that creates a session (prototype, no password).
-* **Catalogue and search:** approved sample sets of ethnic-group English accents. Search by the **speaker's first language**, and filter by country, ethnic group, gender and age group, plus free text.
-* **Coverage map:** a Leaflet map with one marker per country, showing the region, pilot role, ethnic groups, speakers' first languages and number of approved sets.
+* **Catalogue and search:** approved sample sets of ethnic-group English accents. Four filters, in this order: **ethnic group, gender, age and country**.
+* **Coverage map:** a Leaflet map with one marker per country, showing the region, pilot role, ethnic groups and number of approved sets.
 * **Rendering minutes:** users buy rendering minutes against a chosen voice (sample set).
 * **Script rendering:** users paste an English script and render it in the selected voice's accent. The prototype renderer produces placeholder tones, not speech.
 * **Agent access:** a REST API, an MCP server, and x402 purchases in USDC on Base (Sepolia testnet) for agents that want samples and licences.
@@ -75,7 +75,6 @@ Each row is one sample set, which the API calls a "voice": English spoken with o
 | `region` | UN region, e.g. `Southern Africa` |
 | `pilot_role` | `pilot` or `control` |
 | `ethnic_group` | Ethnic group name as listed in the project ethnic-groups table |
-| `first_language`, `first_language_iso639_3` | Speaker's first language and its ISO 639-3 code |
 | `gender` | `female` or `male` |
 | `age_group` | `child`, `teen`, `young-adult`, `adult`, `middle-age` or `old` (seed uses adult groups only) |
 | `city`, `latitude`, `longitude` | Locality used in the ID and for the map marker |
@@ -100,26 +99,28 @@ Each set has three rows: `clip_length` `30s`, `1min` and `3min`, with `target_du
 ### Schema migration
 On start-up, a database created by the earlier prototype (generic example voices, no `ethnic_group` column) has its catalogue, clip, minute, licence and render tables dropped and recreated with the new schema. User accounts and sessions are kept.
 
+A database that still stores the speaker's first language has the `first_language` and `first_language_iso639_3` columns dropped on start-up. Its sample sets, clips, minute balances, licences and renders are kept.
+
 ### Example seed data
 24 clearly labelled example sets (`[Example]` names, `is_example_data: true`) for the pilot countries, using real ethnic groups from the project ethnic-groups table. 22 are approved and listed; one is `pending_review` and one is `rejected`, to exercise the listing rule. Adult age groups only.
 
-| Country | Role | Ethnic groups (first language, ISO 639-3) |
+| Country | Role | Ethnic groups |
 | :--- | :--- | :--- |
-| Zambia | Pilot | Bemba (Bemba, `bem`), Tonga, Zambezi (Tonga (Zambia), `toi`), Lozi (Lozi, `loz`) |
-| Zimbabwe | Pilot | Shona-Zezuru (Shona, `sna`), Ndebele, Tabele (Ndebele (Zimbabwe), `nde`) |
-| Botswana | Pilot | Tswana-Ngwato (Setswana, `tsn`), Kalanga (Kalanga, `kck`) |
-| Namibia | Pilot | Kwanyama, Oshiwambo (Oshiwambo, `kua`), Herero (Herero, `her`), Nama, Khoekhoe (Khoekhoe, `naq`) |
-| Kenya | Control | Kikuyu (Gikuyu, `kik`), Luo (Luo, `luo`) |
+| Zambia | Pilot | Bemba; Tonga, Zambezi; Lozi |
+| Zimbabwe | Pilot | Shona-Zezuru; Ndebele, Tabele |
+| Botswana | Pilot | Tswana-Ngwato; Kalanga |
+| Namibia | Pilot | Kwanyama, Oshiwambo; Herero; Nama, Khoekhoe |
+| Kenya | Control | Kikuyu; Luo |
 
 ---
 
 ## 4. Features
 
 ### Search
-`GET /api/v1/voices` accepts `language` (speaker's first language, name or ISO 639-3), `country` (name or ISO 3166-1 alpha-2), `ethnic_group`, `gender`, `age_group`, `region` (UN region or country) and `q` (free text). The web UI has the same filters. The MCP `search_voices` tool takes the same arguments.
+`GET /api/v1/voices` accepts four filters, in this order: `ethnic_group`, `gender`, `age_group` and `country` (name or ISO 3166-1 alpha-2). The web UI has the same filters in the same order, and the MCP `search_voices` tool takes the same arguments. There is no keyword or free-text search. Other filter parameters are rejected (HTTP 422 from the REST API, a tool error from MCP).
 
 ### Coverage map
-`GET /api/v1/regions` returns one entry per country with approved sets: country, ISO code, region, pilot role, coordinates, ethnic groups, first languages, set count and set IDs. The map draws one marker per country.
+`GET /api/v1/regions` returns one entry per country with approved sets: country, ISO code, region, pilot role, coordinates, ethnic groups, set count and set IDs. The map draws one marker per country.
 
 ### Rendering minutes
 `POST /api/v1/voices/{voice_id}/minutes/purchase` adds minutes for one voice, through the prototype stub checkout or x402. `GET /api/v1/minutes` lists the user's balances.
@@ -149,13 +150,15 @@ OpenAPI documentation is at `/docs`.
 | x402 | `GET /api/v1/x402/config` |
 
 ### MCP server
-1. `search_voices`: search approved sets by first language, country, ethnic group, gender, age group or free text.
+1. `search_voices`: search approved sets by ethnic group, gender, age and country.
 2. `list_regions`: coverage by country and region.
 3. `get_voice_sample`: inspect an approved set, its three clips, hashes, buyout terms and x402 requirements.
 4. `purchase_voice_licence`: buy a buyout licence for an approved set with an x402 payment header.
 5. `verify_licence`: look up an issued licence.
 
 ### x402 USDC on Base Sepolia
+The web UI has no x402 demo control. Agents still buy samples and buyout licences through the REST API or the MCP server using x402.
+
 * `X402_NETWORK`: `eip155:84532` (Base Sepolia testnet)
 * `X402_SAMPLE_PRICE_USDC`: `0.50`; `X402_MINUTE_PRICE_USDC`: `0.25` (placeholder prices)
 * `X402_VERIFY_MODE`: `prototype` (default) or `facilitator`
@@ -187,7 +190,7 @@ Requests without payment get `402 Payment Required`. In `prototype` mode the ser
 
 ## 8. Regional Roadmap
 
-Coverage expands region by region: **Africa, South America, Australia, Asia, Europe**. The data model (country, ethnic or community group, first language, gender, age group, BCP 47 tag) is intended to carry over, with community-appropriate consent and governance in each region.
+Coverage expands region by region: **Africa, South America, Australia, Asia, Europe**. The data model (ethnic or community group, gender, age group, country, BCP 47 tag) is intended to carry over, with community-appropriate consent and governance in each region.
 
 ---
 

@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import base64
+import re
 import json
 import sqlite3
 
@@ -41,7 +42,9 @@ def test_health_and_homepage(client):
     assert home.status_code == 200
     assert "Open Voices" in home.text
     assert "ethnic-group" in home.text.lower()
-    assert "first language" in home.text.lower()
+    assert "first language" not in home.text.lower()
+    for removed in ("Test x402", "test402Challenge", "x402-inspector", "Payment Challenge Inspector"):
+        assert removed not in home.text
 
 
 def test_catalogue_is_english_ethnic_accent_sets_for_pilot_countries(client):
@@ -73,14 +76,13 @@ def test_catalogue_is_english_ethnic_accent_sets_for_pilot_countries(client):
     assert all(v["pilot_role"] == "control" for v in kenya)
 
 
-def test_search_by_first_language_country_ethnic_group_gender_age(client):
-    # Language search means the speaker's first language (name or ISO 639-3)
-    bemba = client.get("/api/v1/voices", params={"language": "Bemba"}).json()
+def test_search_filters_ethnic_group_gender_age_country(client):
+    bemba = client.get("/api/v1/voices", params={"ethnic_group": "Bemba"}).json()
     assert len(bemba) == 2
-    assert all(v["first_language_iso639_3"] == "bem" for v in bemba)
-    kik = client.get("/api/v1/voices", params={"language": "kik"}).json()
+    assert all(v["ethnic_group"] == "Bemba" for v in bemba)
+    kik = client.get("/api/v1/voices", params={"ethnic_group": "Kikuyu"}).json()
     assert len(kik) == 2
-    assert all(v["ethnic_group"] == "Kikuyu" for v in kik)
+    assert all(v["country"] == "Kenya" for v in kik)
 
     zm = client.get("/api/v1/voices", params={"country": "ZM"}).json()
     assert zm and all(v["country"] == "Zambia" for v in zm)
@@ -95,13 +97,37 @@ def test_search_by_first_language_country_ethnic_group_gender_age(client):
     assert all(v["gender"] == "female" and v["age_group"] == "old" for v in female_old)
 
     combo = client.get(
-        "/api/v1/voices", params={"country": "Namibia", "gender": "male", "language": "her"}
+        "/api/v1/voices",
+        params={"ethnic_group": "Herero", "gender": "male", "age_group": "adult", "country": "Namibia"},
     ).json()
     assert len(combo) == 1
     assert combo[0]["ethnic_group"] == "Herero"
 
-    # "English" is the spoken language of every set, not a first-language filter hit
-    assert client.get("/api/v1/voices", params={"language": "eng"}).json() == []
+
+def test_only_four_filters_and_no_first_language(client, tmp_path):
+    expected = ["ethnic_group", "gender", "age_group", "country"]
+    spec = client.get("/openapi.json").json()
+    params = spec["paths"]["/api/v1/voices"]["get"]["parameters"]
+    assert [p["name"] for p in params] == expected
+
+    home = client.get("/").text
+    grid = home.split('<div class="filter-grid">', 1)[1].split("resetVoiceFilters()", 1)[0]
+    assert re.findall(r'<label for="([^"]+)"', grid) == [
+        "search-ethnic", "search-gender", "search-age", "search-country"
+    ]
+    assert "search-language" not in home and "search-q" not in home
+
+    for name in ("language", "q", "region"):
+        assert client.get("/api/v1/voices", params={name: "Bemba"}).status_code == 422
+    for v in client.get("/api/v1/voices").json():
+        assert "first_language" not in v and "first_language_iso639_3" not in v
+    for reg in client.get("/api/v1/regions").json():
+        assert "first_languages" not in reg
+
+    db = sqlite3.connect(tmp_path / "test_library.db")
+    cols = {r[1] for r in db.execute("PRAGMA table_info(voices)")}
+    db.close()
+    assert not {"first_language", "first_language_iso639_3"} & cols
 
 
 def test_only_approved_sets_are_listed_or_sold(client, tmp_path):
@@ -137,12 +163,11 @@ def test_regions_map_coverage_by_country(client):
         assert "latitude" in reg and "longitude" in reg
         assert reg["set_count"] >= 1
         assert reg["ethnic_groups"]
-        assert reg["first_languages"]
         assert reg["region"] in {"Southern Africa", "Eastern Africa"}
 
 
 def test_clip_and_preview_audio(client):
-    v = _first_voice(client, language="bem")
+    v = _first_voice(client, ethnic_group="Bemba")
     prev = client.get(v["preview_url"])
     assert prev.status_code == 200
     assert prev.headers["content-type"].startswith("audio/wav")
@@ -172,7 +197,7 @@ def test_login_session_and_logout(client):
 def test_buy_minutes_and_render_english_script_with_licence(client):
     login = client.post("/api/v1/auth/login", json={"email": "producer@example.org"})
     assert login.status_code == 200
-    voice = _first_voice(client, language="sna")
+    voice = _first_voice(client, ethnic_group="Shona-Zezuru")
     voice_id = voice["id"]
 
     no_bal = client.post(
@@ -218,7 +243,7 @@ def test_buy_minutes_and_render_english_script_with_licence(client):
 
 
 def test_x402_payment_required_and_sample_purchase(client):
-    voice_id = _first_voice(client, language="luo")["id"]
+    voice_id = _first_voice(client, ethnic_group="Luo")["id"]
 
     r402 = client.post(f"/api/v1/voices/{voice_id}/sample/purchase")
     assert r402.status_code == 402
@@ -283,11 +308,13 @@ def test_mcp_server_tools_list_and_calls(client):
     tools = {t["name"]: t for t in tools_resp.json()["result"]["tools"]}
     assert {"search_voices", "list_regions", "get_voice_sample", "purchase_voice_licence", "verify_licence"} <= set(tools)
     props = tools["search_voices"]["inputSchema"]["properties"]
-    assert {"language", "country", "ethnic_group", "gender", "age_group"} <= set(props)
+    assert list(props) == ["ethnic_group", "gender", "age_group", "country"]
 
-    sdata = _mcp(client, 3, "search_voices", {"language": "Shona"})["structuredContent"]
+    sdata = _mcp(client, 3, "search_voices", {"ethnic_group": "Shona-Zezuru"})["structuredContent"]
     assert sdata["count"] == 2
-    assert all(v["first_language_iso639_3"] == "sna" for v in sdata["voices"])
+    assert all(v["ethnic_group"] == "Shona-Zezuru" for v in sdata["voices"])
+    for removed in ({"language": "Shona"}, {"query": "Shona"}, {"region": "Southern Africa"}):
+        assert _mcp(client, 11, "search_voices", removed)["isError"] is True
 
     filtered = _mcp(
         client, 7, "search_voices",
@@ -315,3 +342,26 @@ def test_mcp_server_tools_list_and_calls(client):
 
     ver = _mcp(client, 6, "verify_licence", {"licence_id": licence_id})["structuredContent"]
     assert ver["valid"] is True
+
+
+def test_migration_removes_first_language_and_keeps_data(client, tmp_path):
+    from app import database
+
+    path = tmp_path / "test_library.db"
+    db = sqlite3.connect(path)
+    db.execute("ALTER TABLE voices ADD COLUMN first_language TEXT NOT NULL DEFAULT ''")
+    db.execute("ALTER TABLE voices ADD COLUMN first_language_iso639_3 TEXT NOT NULL DEFAULT ''")
+    db.execute("PRAGMA user_version = 2")
+    db.commit()
+    db.close()
+
+    database.init_db(path, tmp_path / "audio")
+
+    db = sqlite3.connect(path)
+    cols = {r[1] for r in db.execute("PRAGMA table_info(voices)")}
+    assert not {"first_language", "first_language_iso639_3"} & cols
+    assert db.execute("SELECT COUNT(*) FROM voices").fetchone()[0] == 24
+    assert db.execute("SELECT COUNT(*) FROM clips").fetchone()[0] == 72
+    assert db.execute("PRAGMA user_version").fetchone()[0] == database.SCHEMA_VERSION
+    assert db.execute("PRAGMA foreign_key_check").fetchall() == []
+    db.close()

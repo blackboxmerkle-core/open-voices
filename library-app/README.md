@@ -2,11 +2,11 @@
 
 The standalone, server-hosted catalogue for **Open Voices**: specific ethnic audio voice samples that license authentic accents from countries and regions. Every sample is **English spoken with the accent of an ethnic group**, not a recording in an African language. Licences are buyouts.
 
-Each catalogue entry is a **sample set** (called a "voice" in the API): one country, ethnic group, speaker first language, gender and age group, with three English clips of 30 s, 1 min and 3 min. Only approved, consented and ID-verified sets are listed or sold.
+Each catalogue entry is a **sample set** (called a "voice" in the API): one ethnic group, gender, age group and country, with three English clips of 30 s, 1 min and 3 min. Only approved, consented and ID-verified sets are listed or sold.
 
 * **Login** (prototype email login, session cookie or Bearer token)
-* **Search by the speaker's first language**, with filters for country, ethnic group, gender and age group
-* **Coverage map** (Leaflet + OpenStreetMap) with one marker per country, showing region, pilot role, ethnic groups, first languages and approved sets
+* **Four filters**, in this order: ethnic group, gender, age and country
+* **Coverage map** (Leaflet + OpenStreetMap) with one marker per country, showing region, pilot role, ethnic groups and approved sets
 * **Buy rendering minutes against a voice** (prototype stub checkout, or x402 USDC on Base Sepolia testnet)
 * **Paste an English script and render it** in the selected voice's accent (placeholder audio in the prototype), with minutes deducted and a buyout licence issued
 * **Agent access**: REST API with OpenAPI docs (`/docs`), MCP server (`POST /mcp` and stdio), and x402 USDC on Base Sepolia testnet for buying samples and buyout licences
@@ -17,9 +17,9 @@ Each catalogue entry is a **sample set** (called a "voice" in the API): one coun
 
 ## Example Data
 
-The prototype seeds 24 clearly labelled example sets (`[Example]` names, `is_example_data: true`) for the pilot countries **Zambia, Zimbabwe, Botswana and Namibia**, plus **Kenya** as the control. Ethnic groups and first languages come from the project ethnic-groups table. Only adult age groups are included, matching the pilot (no minors). 22 sets are approved and listed; one pending and one rejected set are seeded to show that unapproved sets stay hidden. Clip audio is placeholder tones, and the sample text is the opening of the English elicitation script "A Map of Voices".
+The prototype seeds 24 clearly labelled example sets (`[Example]` names, `is_example_data: true`) for the pilot countries **Zambia, Zimbabwe, Botswana and Namibia**, plus **Kenya** as the control. Ethnic groups come from the project ethnic-groups table. Only adult age groups are included, matching the pilot (no minors). 22 sets are approved and listed; one pending and one rejected set are seeded to show that unapproved sets stay hidden. Clip audio is placeholder tones, and the sample text is the opening of the English elicitation script "A Map of Voices".
 
-If a database from the earlier prototype exists, its old catalogue tables are dropped and recreated on start-up; user accounts are kept.
+If a database from the earlier generic prototype exists, its old catalogue tables are dropped and recreated on start-up; user accounts are kept. If a database still has the speaker's first-language columns, start-up removes those two columns and keeps everything else.
 
 ---
 
@@ -76,12 +76,14 @@ Tests use temporary SQLite databases and audio folders.
 
 ## Agent Access (REST, x402 and MCP)
 
-### 1. Search by the speaker's first language, with filters
+### 1. Filter by ethnic group, gender, age and country
 ```bash
-curl "http://localhost:8000/api/v1/voices?language=bem"
-curl "http://localhost:8000/api/v1/voices?country=ZW&gender=female&age_group=young-adult"
+curl "http://localhost:8000/api/v1/voices?ethnic_group=Bemba"
+curl "http://localhost:8000/api/v1/voices?gender=female&age_group=young-adult&country=ZW"
 curl "http://localhost:8000/api/v1/voices?ethnic_group=Kikuyu"
 ```
+
+Any other query parameter on this endpoint returns HTTP 422.
 
 ### 2. Coverage by country
 ```bash
@@ -89,6 +91,8 @@ curl "http://localhost:8000/api/v1/regions"
 ```
 
 ### 3. x402 challenge for a sample set and buyout licence
+
+The web UI has no x402 demo control. Agents still buy samples and buyout licences through the REST API or the MCP server using x402.
 ```bash
 curl -i -X POST "http://localhost:8000/api/v1/voices/en-ZM-x-bemba-f-adult-lusaka-20261229-001/sample/purchase"
 ```
@@ -98,10 +102,10 @@ The response is HTTP `402` with a `PAYMENT-REQUIRED` header and x402 JSON body f
 ```bash
 curl -X POST http://localhost:8000/mcp \
   -H "Content-Type: application/json" \
-  -d '{"jsonrpc":"2.0","id":1,"method":"tools/call","params":{"name":"search_voices","arguments":{"language":"Shona","country":"ZW"}}}'
+  -d '{"jsonrpc":"2.0","id":1,"method":"tools/call","params":{"name":"search_voices","arguments":{"ethnic_group":"Shona-Zezuru","gender":"female","age_group":"young-adult","country":"ZW"}}}'
 ```
 
-MCP tools: `search_voices` (first language, country, ethnic group, gender, age group, free text), `list_regions`, `get_voice_sample`, `purchase_voice_licence`, `verify_licence`.
+MCP tools: `search_voices` (ethnic group, gender, age, country), `list_regions`, `get_voice_sample`, `purchase_voice_licence`, `verify_licence`.
 
 Stdio transport for local MCP clients:
 ```bash
@@ -114,7 +118,7 @@ python -m app.mcp_server
 
 ### Working in this prototype
 * Standalone FastAPI server, SQLite database, Jinja2/Leaflet web UI
-* Ethnic-group English accent catalogue with first-language search and country, ethnic group, gender and age group filters
+* Ethnic-group English accent catalogue with filters for ethnic group, gender, age and country
 * Approved-only listing and selling
 * Coverage map by country and region
 * Email login/logout with session cookies and Bearer tokens

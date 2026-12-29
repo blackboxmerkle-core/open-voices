@@ -2,7 +2,7 @@
 
 Open Voices catalogues English speech spoken with the accent of a specific
 ethnic group. Each catalogue entry ("voice") is one sample set: one country,
-ethnic group, speaker first language, gender and age group, holding three
+ethnic group, gender and age group, holding three
 English clips (30 s, 1 min, 3 min). Only sets that are approved, consented and
 ID-verified are listed or sold.
 """
@@ -17,7 +17,7 @@ from typing import Any
 
 from app.renderer import ensure_sample_wav
 
-SCHEMA_VERSION = 2
+SCHEMA_VERSION = 3
 
 # Age groups in the full catalogue model. The pilot records adults only.
 AGE_GROUPS = ["child", "teen", "young-adult", "adult", "middle-age", "old"]
@@ -49,33 +49,33 @@ PILOT_COUNTRIES: dict[str, dict[str, Any]] = {
     "KE": {"country": "Kenya", "region": "Eastern Africa", "city": "Nairobi", "lat": -1.2921, "lon": 36.8219, "pilot_role": "control"},
 }
 
-# (iso, ethnic group as listed in african-ethnic-groups-full.csv, L1 ISO 639-3, L1 name, slug, gender, age group, status)
+# (iso, ethnic group as listed in african-ethnic-groups-full.csv, ethnic-group slug, gender, age group, status)
 # status: approved | pending_review | rejected
-_SEED_ROWS: list[tuple[str, str, str, str, str, str, str, str]] = [
-    ("ZM", "Bemba", "bem", "Bemba", "bemba", "female", "adult", "approved"),
-    ("ZM", "Bemba", "bem", "Bemba", "bemba", "male", "adult", "approved"),
-    ("ZM", "Tonga, Zambezi", "toi", "Tonga (Zambia)", "tonga", "female", "middle-age", "approved"),
-    ("ZM", "Tonga, Zambezi", "toi", "Tonga (Zambia)", "tonga", "male", "young-adult", "approved"),
-    ("ZM", "Lozi", "loz", "Lozi", "lozi", "female", "old", "approved"),
-    ("ZM", "Lozi", "loz", "Lozi", "lozi", "male", "adult", "pending_review"),
-    ("ZW", "Shona-Zezuru", "sna", "Shona", "shona", "female", "young-adult", "approved"),
-    ("ZW", "Shona-Zezuru", "sna", "Shona", "shona", "male", "adult", "approved"),
-    ("ZW", "Ndebele, Tabele", "nde", "Ndebele (Zimbabwe)", "ndebele", "female", "adult", "approved"),
-    ("ZW", "Ndebele, Tabele", "nde", "Ndebele (Zimbabwe)", "ndebele", "male", "middle-age", "approved"),
-    ("BW", "Tswana-Ngwato", "tsn", "Setswana", "tswana", "female", "adult", "approved"),
-    ("BW", "Tswana-Ngwato", "tsn", "Setswana", "tswana", "male", "old", "approved"),
-    ("BW", "Kalanga", "kck", "Kalanga", "kalanga", "female", "middle-age", "approved"),
-    ("BW", "Kalanga", "kck", "Kalanga", "kalanga", "male", "young-adult", "approved"),
-    ("NA", "Kwanyama, Oshiwambo", "kua", "Oshiwambo", "kwanyama", "female", "adult", "approved"),
-    ("NA", "Kwanyama, Oshiwambo", "kua", "Oshiwambo", "kwanyama", "male", "young-adult", "approved"),
-    ("NA", "Herero", "her", "Herero", "herero", "female", "old", "approved"),
-    ("NA", "Herero", "her", "Herero", "herero", "male", "adult", "approved"),
-    ("NA", "Nama, Khoekhoe", "naq", "Khoekhoe", "nama", "female", "middle-age", "approved"),
-    ("NA", "Nama, Khoekhoe", "naq", "Khoekhoe", "nama", "male", "adult", "rejected"),
-    ("KE", "Kikuyu", "kik", "Gikuyu", "kikuyu", "female", "adult", "approved"),
-    ("KE", "Kikuyu", "kik", "Gikuyu", "kikuyu", "male", "young-adult", "approved"),
-    ("KE", "Luo", "luo", "Luo", "luo", "female", "middle-age", "approved"),
-    ("KE", "Luo", "luo", "Luo", "luo", "male", "old", "approved"),
+_SEED_ROWS: list[tuple[str, str, str, str, str, str]] = [
+    ("ZM", "Bemba", "bemba", "female", "adult", "approved"),
+    ("ZM", "Bemba", "bemba", "male", "adult", "approved"),
+    ("ZM", "Tonga, Zambezi", "tonga", "female", "middle-age", "approved"),
+    ("ZM", "Tonga, Zambezi", "tonga", "male", "young-adult", "approved"),
+    ("ZM", "Lozi", "lozi", "female", "old", "approved"),
+    ("ZM", "Lozi", "lozi", "male", "adult", "pending_review"),
+    ("ZW", "Shona-Zezuru", "shona", "female", "young-adult", "approved"),
+    ("ZW", "Shona-Zezuru", "shona", "male", "adult", "approved"),
+    ("ZW", "Ndebele, Tabele", "ndebele", "female", "adult", "approved"),
+    ("ZW", "Ndebele, Tabele", "ndebele", "male", "middle-age", "approved"),
+    ("BW", "Tswana-Ngwato", "tswana", "female", "adult", "approved"),
+    ("BW", "Tswana-Ngwato", "tswana", "male", "old", "approved"),
+    ("BW", "Kalanga", "kalanga", "female", "middle-age", "approved"),
+    ("BW", "Kalanga", "kalanga", "male", "young-adult", "approved"),
+    ("NA", "Kwanyama, Oshiwambo", "kwanyama", "female", "adult", "approved"),
+    ("NA", "Kwanyama, Oshiwambo", "kwanyama", "male", "young-adult", "approved"),
+    ("NA", "Herero", "herero", "female", "old", "approved"),
+    ("NA", "Herero", "herero", "male", "adult", "approved"),
+    ("NA", "Nama, Khoekhoe", "nama", "female", "middle-age", "approved"),
+    ("NA", "Nama, Khoekhoe", "nama", "male", "adult", "rejected"),
+    ("KE", "Kikuyu", "kikuyu", "female", "adult", "approved"),
+    ("KE", "Kikuyu", "kikuyu", "male", "young-adult", "approved"),
+    ("KE", "Luo", "luo", "female", "middle-age", "approved"),
+    ("KE", "Luo", "luo", "male", "old", "approved"),
 ]
 
 SEED_DATE = "20261229"
@@ -84,7 +84,7 @@ SEED_DATE = "20261229"
 def _build_example_sets() -> list[dict[str, Any]]:
     sets: list[dict[str, Any]] = []
     counters: dict[str, int] = {}
-    for iso, group, l1_code, l1_name, slug, gender, age, status in _SEED_ROWS:
+    for iso, group, slug, gender, age, status in _SEED_ROWS:
         c = PILOT_COUNTRIES[iso]
         sex = "f" if gender == "female" else "m"
         counters[iso] = counters.get(iso, 0) + 1
@@ -109,8 +109,6 @@ def _build_example_sets() -> list[dict[str, Any]]:
                 "region": c["region"],
                 "pilot_role": c["pilot_role"],
                 "ethnic_group": group,
-                "first_language": l1_name,
-                "first_language_iso639_3": l1_code,
                 "gender": gender,
                 "age_group": age,
                 "city": c["city"],
@@ -194,8 +192,6 @@ CREATE TABLE IF NOT EXISTS voices (
     region TEXT NOT NULL,
     pilot_role TEXT NOT NULL,
     ethnic_group TEXT NOT NULL,
-    first_language TEXT NOT NULL,
-    first_language_iso639_3 TEXT NOT NULL,
     gender TEXT NOT NULL,
     age_group TEXT NOT NULL,
     city TEXT NOT NULL,
@@ -290,12 +286,19 @@ def _migrate_if_needed(conn: sqlite3.Connection) -> None:
     """
     version = conn.execute("PRAGMA user_version").fetchone()[0]
     cols = {r[1] for r in conn.execute("PRAGMA table_info(voices)").fetchall()}
-    if cols and "ethnic_group" not in cols and version < SCHEMA_VERSION:
+    if cols and "ethnic_group" not in cols:
         conn.execute("PRAGMA foreign_keys = OFF;")
         for table in ("renders", "licences", "minute_balances", "clips", "voices"):
             conn.execute(f"DROP TABLE IF EXISTS {table}")
         conn.commit()
         conn.execute("PRAGMA foreign_keys = ON;")
+    # Remove the speaker's first-language fields while keeping existing sets,
+    # licences, balances and renders.
+    for col in ("first_language", "first_language_iso639_3"):
+        current = {r[1] for r in conn.execute("PRAGMA table_info(voices)").fetchall()}
+        if col in current:
+            conn.execute(f"ALTER TABLE voices DROP COLUMN {col}")
+    conn.commit()
 
 
 def init_db(db_path: Path, audio_dir: Path) -> None:
@@ -321,18 +324,17 @@ def init_db(db_path: Path, audio_dir: Path) -> None:
                 """
                 INSERT OR IGNORE INTO voices (
                     id, sample_id, name, spoken_language, spoken_language_iso639_3, bcp47, bcp47_private_use,
-                    country, country_iso3166, region, pilot_role, ethnic_group, first_language,
-                    first_language_iso639_3, gender, age_group, city, latitude, longitude, description,
+                    country, country_iso3166, region, pilot_role, ethnic_group, gender, age_group, city, latitude, longitude, description,
                     sample_phrase, elicitation_script, sample_audio_path, sample_sha256,
                     sample_duration_seconds, licence_terms, price_per_minute_usdc, sample_price_usdc,
                     base_pitch_hz, consent_status, id_verification_status, approval_status,
                     provenance_json, is_example_data
-                ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 1)
+                ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 1)
                 """,
                 (
                     v["id"], v["sample_id"], v["name"], v["spoken_language"], v["spoken_language_iso639_3"],
                     v["bcp47"], v["bcp47_private_use"], v["country"], v["country_iso3166"], v["region"],
-                    v["pilot_role"], v["ethnic_group"], v["first_language"], v["first_language_iso639_3"],
+                    v["pilot_role"], v["ethnic_group"],
                     v["gender"], v["age_group"], v["city"], v["latitude"], v["longitude"], v["description"],
                     v["sample_phrase"], v["elicitation_script"], preview[4], preview[5], preview[6],
                     v["licence_terms"], v["price_per_minute_usdc"], v["sample_price_usdc"], v["base_pitch_hz"],

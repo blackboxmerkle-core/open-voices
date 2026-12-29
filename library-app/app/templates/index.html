@@ -84,8 +84,6 @@
         .btn-secondary:hover { background: #2b394e; }
         .btn-accent { background: var(--accent); }
         .btn-accent:hover { background: #059669; }
-        .btn-warning { background: var(--warning); color: #111; }
-        .btn-warning:hover { background: #d97706; }
         .btn-danger { background: var(--danger); }
         .btn-danger:hover { background: #dc2626; }
         .btn-sm { padding: 4px 8px; font-size: 0.75rem; }
@@ -194,21 +192,6 @@
         .voice-actions { display: flex; flex-wrap: wrap; gap: 6px; margin-top: auto; }
         audio { width: 100%; height: 32px; border-radius: 4px; }
 
-        .inspector-panel {
-            background: #090d13;
-            border: 1px solid #334155;
-            border-radius: var(--radius);
-            padding: 14px;
-            margin-top: 16px;
-            display: none;
-        }
-        .inspector-panel pre {
-            max-height: 250px;
-            overflow: auto;
-            color: #38bdf8;
-            font-family: monospace;
-            font-size: 0.8rem;
-        }
 
         .data-table {
             width: 100%;
@@ -299,19 +282,11 @@
             <div class="section-header">
                 <div>
                     <h2 class="section-title">Ethnic-Group English Accent Catalogue</h2>
-                    <p class="section-subtitle">Each entry is a set of English clips (30 s, 1 min, 3 min) spoken with one ethnic group's accent. Search by the speaker's first language, and filter by country, ethnic group, gender and age group. Only approved, consented and ID-verified sets are shown.</p>
+                    <p class="section-subtitle">Each entry is a set of English clips (30 s, 1 min, 3 min) spoken with one ethnic group's accent. Filter by ethnic group, gender, age and country. Only approved, consented and ID-verified sets are shown.</p>
                 </div>
             </div>
 
             <div class="filter-grid">
-                <div class="form-group">
-                    <label for="search-language">Speaker's first language</label>
-                    <input type="text" id="search-language" class="form-control" placeholder="e.g. Bemba, bem, kik">
-                </div>
-                <div class="form-group">
-                    <label for="search-country">Country</label>
-                    <input type="text" id="search-country" class="form-control" placeholder="e.g. Zambia, ZW">
-                </div>
                 <div class="form-group">
                     <label for="search-ethnic">Ethnic group</label>
                     <input type="text" id="search-ethnic" class="form-control" placeholder="e.g. Bemba, Shona-Zezuru">
@@ -325,7 +300,7 @@
                     </select>
                 </div>
                 <div class="form-group">
-                    <label for="search-age">Age group</label>
+                    <label for="search-age">Age</label>
                     <select id="search-age" class="form-control">
                         <option value="">Any</option>
                         <option value="young-adult">Young adult</option>
@@ -335,8 +310,8 @@
                     </select>
                 </div>
                 <div class="form-group">
-                    <label for="search-q">Keyword Search</label>
-                    <input type="text" id="search-q" class="form-control" placeholder="e.g. sample ID, Lusaka">
+                    <label for="search-country">Country</label>
+                    <input type="text" id="search-country" class="form-control" placeholder="e.g. Zambia, ZW">
                 </div>
                 <div style="display: flex; gap: 8px;">
                     <button class="btn" onclick="fetchVoices()">Search</button>
@@ -348,13 +323,6 @@
                 <p style="color: var(--text-muted);">Loading catalogue...</p>
             </div>
 
-            <div id="x402-inspector" class="inspector-panel">
-                <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom: 8px;">
-                    <strong style="color:#f59e0b; font-size:0.85rem;">x402 Payment Challenge Inspector (HTTP 402)</strong>
-                    <button class="btn btn-secondary btn-sm" onclick="document.getElementById('x402-inspector').style.display='none'">Close</button>
-                </div>
-                <pre id="x402-inspector-content"></pre>
-            </div>
         </section>
 
         <div class="grid-two">
@@ -627,14 +595,12 @@
                             });
 
                             const groups = Array.isArray(reg.ethnic_groups) ? reg.ethnic_groups.join(', ') : 'N/A';
-                            const firstLangs = Array.isArray(reg.first_languages) ? reg.first_languages.join(', ') : 'N/A';
                             const popupHtml = `
                                 <div style="color: #111; font-size: 0.85rem;">
                                     <strong>${escapeHtml(reg.country || '')} (${escapeHtml(reg.country_iso3166 || '')})</strong><br/>
                                     <span>Region: ${escapeHtml(reg.region || 'N/A')}</span><br/>
                                     <span>Pilot role: ${escapeHtml(reg.pilot_role === 'control' ? 'Control country' : 'Pilot country')}</span><br/>
                                     <span>Ethnic groups: ${escapeHtml(groups)}</span><br/>
-                                    <span>Speakers' first languages: ${escapeHtml(firstLangs)}</span><br/>
                                     <span>Approved accent sets: ${escapeHtml(reg.set_count || 0)}</span><br/>
                                     <button class="btn btn-sm" style="margin-top:6px;" onclick="applyRegionFilter('${escapeHtml(reg.country)}')">Filter Catalogue</button>
                                 </div>
@@ -658,20 +624,16 @@
 
         // Voice Catalogue Section
         async function fetchVoices() {
-            const lang = document.getElementById('search-language').value.trim();
-            const country = document.getElementById('search-country').value.trim();
             const ethnic = document.getElementById('search-ethnic').value.trim();
             const gender = document.getElementById('search-gender').value;
             const age = document.getElementById('search-age').value;
-            const q = document.getElementById('search-q').value.trim();
+            const country = document.getElementById('search-country').value.trim();
 
             const params = new URLSearchParams();
-            if (lang) params.append('language', lang);
-            if (country) params.append('country', country);
             if (ethnic) params.append('ethnic_group', ethnic);
             if (gender) params.append('gender', gender);
             if (age) params.append('age_group', age);
-            if (q) params.append('q', q);
+            if (country) params.append('country', country);
 
             const container = document.getElementById('voice-cards-container');
             container.innerHTML = '<p style="color: var(--text-muted);">Fetching voices...</p>';
@@ -690,12 +652,10 @@
         }
 
         function resetVoiceFilters() {
-            document.getElementById('search-language').value = '';
-            document.getElementById('search-country').value = '';
             document.getElementById('search-ethnic').value = '';
             document.getElementById('search-gender').value = '';
             document.getElementById('search-age').value = '';
-            document.getElementById('search-q').value = '';
+            document.getElementById('search-country').value = '';
             fetchVoices();
         }
 
@@ -716,13 +676,12 @@
                         <span class="voice-style-pill">${escapeHtml(v.gender)}, ${escapeHtml((v.age_group || '').replace('-', ' '))}</span>
                     </div>
                     <div class="voice-desc">${escapeHtml(v.description || '')}</div>
-                    <div class="voice-meta" style="margin-bottom:6px;">
-                        First language: ${escapeHtml(v.first_language)} (${escapeHtml(v.first_language_iso639_3)}) •
+                    <div class="voice-meta" style="display:block; margin-bottom:6px; overflow-wrap:anywhere;">
                         Tag: <code>${escapeHtml(v.bcp47_private_use)}</code><br/>
                         Sample ID: <code>${escapeHtml(v.sample_id)}</code><br/>
                         Consent: ${escapeHtml(v.consent_status)} • ID verification: ${escapeHtml(v.id_verification_status)} • Approval: ${escapeHtml(v.approval_status)} • Licence: buyout
                     </div>
-                    <div class="voice-meta" style="margin-bottom:6px;">Clips:
+                    <div class="voice-meta" style="display:block; margin-bottom:6px; overflow-wrap:anywhere;">Clips:
                         ${(v.clips || []).map(c => (`<a href="${escapeHtml(c.preview_url)}" target="_blank">${escapeHtml(c.clip_length)}</a>`)).join(' · ')}
                         (placeholder audio)
                     </div>
@@ -735,7 +694,6 @@
                     <div class="voice-actions">
                         <button class="btn btn-secondary btn-sm" onclick="selectForPurchase('${escapeHtml(v.id)}')">Buy Minutes</button>
                         <button class="btn btn-secondary btn-sm" onclick="selectForStudio('${escapeHtml(v.id)}')">Use in Studio</button>
-                        <button class="btn btn-warning btn-sm" onclick="test402Challenge('${escapeHtml(v.id)}')">Test x402 (402)</button>
                     </div>
                 </div>
             `).join('');
@@ -751,31 +709,6 @@
 
             purchaseSelect.innerHTML = '<option value="">Select a voice...</option>' + options;
             studioSelect.innerHTML = '<option value="">Select a voice...</option>' + options;
-        }
-
-        async function test402Challenge(voiceId) {
-            const inspector = document.getElementById('x402-inspector');
-            const codeBlock = document.getElementById('x402-inspector-content');
-            inspector.style.display = 'block';
-            codeBlock.textContent = `Dispatching unauthenticated POST /api/v1/voices/${voiceId}/sample/purchase ...`;
-            inspector.scrollIntoView({ behavior: 'smooth' });
-
-            try {
-                const res = await apiFetch(`/api/v1/voices/${voiceId}/sample/purchase`, {
-                    method: 'POST',
-                    body: JSON.stringify({})
-                });
-
-                if (res.status === 402) {
-                    codeBlock.textContent = `HTTP/1.1 402 Payment Required\n` + JSON.stringify(res.data, null, 2);
-                } else if (res.ok) {
-                    codeBlock.textContent = `HTTP/1.1 200 OK (Payment already verified or free sample):\n` + JSON.stringify(res.data, null, 2);
-                } else {
-                    codeBlock.textContent = `Response status: ${res.status}\n` + JSON.stringify(res.data, null, 2);
-                }
-            } catch (err) {
-                codeBlock.textContent = 'Error testing endpoint: ' + err.message;
-            }
         }
 
         function selectForPurchase(voiceId) {
