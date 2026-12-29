@@ -1,0 +1,948 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>{{ app_title }}</title>
+    <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" integrity="sha256-p4NxAoJBhIIN+hmNHrzRCf9tD/miZyoHS5obTRR9BMY=" crossorigin=""/>
+    <link rel="stylesheet" href="/static/styles.css">
+    <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js" integrity="sha256-20nQCchB9co0qIjJZRGuk2/Z9VM+kNiyxNV1lvTlZBo=" crossorigin=""></script>
+    <style>
+        :root {
+            --bg-canvas: #0f141c;
+            --bg-panel: #18202c;
+            --bg-card: #202b3b;
+            --border: #2e3d52;
+            --primary: #3b82f6;
+            --primary-hover: #2563eb;
+            --accent: #10b981;
+            --warning: #f59e0b;
+            --danger: #ef4444;
+            --text-main: #f1f5f9;
+            --text-muted: #94a3b8;
+            --font-stack: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Oxygen, Ubuntu, Cantarell, sans-serif;
+            --radius: 8px;
+        }
+
+        * { box-sizing: border-box; margin: 0; padding: 0; }
+        body { font-family: var(--font-stack); background: var(--bg-canvas); color: var(--text-main); line-height: 1.5; padding-bottom: 60px; }
+        a { color: var(--primary); text-decoration: none; }
+        a:hover { text-decoration: underline; }
+
+        header.app-header {
+            background: var(--bg-panel);
+            border-bottom: 1px solid var(--border);
+            padding: 12px 24px;
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            flex-wrap: wrap;
+            gap: 16px;
+            position: sticky;
+            top: 0;
+            z-index: 1000;
+        }
+        .brand-container { display: flex; align-items: center; gap: 12px; }
+        .brand-title { font-size: 1.25rem; font-weight: 700; color: #fff; }
+        .badge {
+            background: rgba(59, 130, 246, 0.2);
+            color: #93c5fd;
+            border: 1px solid rgba(59, 130, 246, 0.3);
+            padding: 2px 8px;
+            border-radius: 999px;
+            font-size: 0.75rem;
+            font-weight: 600;
+        }
+        .header-nav { display: flex; align-items: center; gap: 16px; }
+        .header-nav a { font-weight: 500; font-size: 0.9rem; }
+        .auth-bar { display: flex; align-items: center; gap: 8px; font-size: 0.9rem; }
+        .auth-bar input {
+            padding: 6px 10px;
+            border-radius: var(--radius);
+            border: 1px solid var(--border);
+            background: var(--bg-card);
+            color: var(--text-main);
+            font-size: 0.85rem;
+        }
+
+        .btn {
+            background: var(--primary);
+            color: #fff;
+            border: none;
+            padding: 7px 14px;
+            border-radius: var(--radius);
+            cursor: pointer;
+            font-size: 0.85rem;
+            font-weight: 600;
+            display: inline-flex;
+            align-items: center;
+            gap: 6px;
+            transition: background 0.15s ease;
+        }
+        .btn:hover { background: var(--primary-hover); text-decoration: none; }
+        .btn-secondary { background: var(--bg-card); border: 1px solid var(--border); color: var(--text-main); }
+        .btn-secondary:hover { background: #2b394e; }
+        .btn-accent { background: var(--accent); }
+        .btn-accent:hover { background: #059669; }
+        .btn-warning { background: var(--warning); color: #111; }
+        .btn-warning:hover { background: #d97706; }
+        .btn-danger { background: var(--danger); }
+        .btn-danger:hover { background: #dc2626; }
+        .btn-sm { padding: 4px 8px; font-size: 0.75rem; }
+
+        .container { max-width: 1280px; margin: 0 auto; padding: 24px; }
+        .system-banner {
+            padding: 12px 16px;
+            border-radius: var(--radius);
+            margin-bottom: 24px;
+            display: none;
+            font-size: 0.9rem;
+        }
+        .system-banner.error { background: rgba(239, 68, 68, 0.2); border: 1px solid var(--danger); color: #fca5a5; display: block; }
+        .system-banner.success { background: rgba(16, 185, 129, 0.2); border: 1px solid var(--accent); color: #6ee7b7; display: block; }
+
+        .section-panel {
+            background: var(--bg-panel);
+            border: 1px solid var(--border);
+            border-radius: var(--radius);
+            padding: 24px;
+            margin-bottom: 24px;
+        }
+        .section-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: flex-start;
+            margin-bottom: 16px;
+            flex-wrap: wrap;
+            gap: 8px;
+        }
+        .section-title { font-size: 1.15rem; font-weight: 700; color: #fff; }
+        .section-subtitle { font-size: 0.85rem; color: var(--text-muted); }
+
+        #regions-map {
+            width: 100%;
+            height: 380px;
+            border-radius: var(--radius);
+            border: 1px solid var(--border);
+            background: #111;
+            z-index: 10;
+        }
+
+        .filter-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+            gap: 12px;
+            margin-bottom: 20px;
+            align-items: end;
+        }
+        .form-group { display: flex; flex-direction: column; gap: 6px; }
+        .form-group label { font-size: 0.8rem; font-weight: 600; color: var(--text-muted); text-transform: uppercase; letter-spacing: 0.05em; }
+        .form-control {
+            background: var(--bg-card);
+            border: 1px solid var(--border);
+            color: var(--text-main);
+            padding: 8px 12px;
+            border-radius: var(--radius);
+            font-size: 0.9rem;
+        }
+        .form-control:focus { outline: none; border-color: var(--primary); }
+
+        .voice-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fill, minmax(320px, 1fr));
+            gap: 18px;
+        }
+        .voice-card {
+            background: var(--bg-card);
+            border: 1px solid var(--border);
+            border-radius: var(--radius);
+            padding: 16px;
+            display: flex;
+            flex-direction: column;
+            gap: 12px;
+            transition: transform 0.1s ease, border-color 0.15s ease;
+        }
+        .voice-card:hover { border-color: #4b5563; }
+        .voice-header { display: flex; justify-content: space-between; align-items: flex-start; }
+        .voice-title { font-size: 1.05rem; font-weight: 700; color: #fff; }
+        .voice-meta { font-size: 0.8rem; color: var(--text-muted); }
+        .voice-style-pill {
+            background: #2b394e;
+            padding: 2px 8px;
+            border-radius: 4px;
+            font-size: 0.75rem;
+            color: #cbd5e1;
+            font-weight: 500;
+        }
+        .voice-desc { font-size: 0.85rem; color: #cbd5e1; }
+        .voice-phrase {
+            font-style: italic;
+            font-size: 0.8rem;
+            color: var(--text-muted);
+            background: rgba(0,0,0,0.25);
+            padding: 6px 10px;
+            border-radius: 4px;
+        }
+        .voice-pricing {
+            display: flex;
+            justify-content: space-between;
+            font-size: 0.75rem;
+            color: #93c5fd;
+            border-top: 1px dashed var(--border);
+            padding-top: 8px;
+        }
+        .voice-actions { display: flex; flex-wrap: wrap; gap: 6px; margin-top: auto; }
+        audio { width: 100%; height: 32px; border-radius: 4px; }
+
+        .inspector-panel {
+            background: #090d13;
+            border: 1px solid #334155;
+            border-radius: var(--radius);
+            padding: 14px;
+            margin-top: 16px;
+            display: none;
+        }
+        .inspector-panel pre {
+            max-height: 250px;
+            overflow: auto;
+            color: #38bdf8;
+            font-family: monospace;
+            font-size: 0.8rem;
+        }
+
+        .data-table {
+            width: 100%;
+            border-collapse: collapse;
+            font-size: 0.85rem;
+            margin-top: 12px;
+        }
+        .data-table th, .data-table td {
+            border: 1px solid var(--border);
+            padding: 10px 12px;
+            text-align: left;
+        }
+        .data-table th { background: var(--bg-card); color: var(--text-muted); font-weight: 600; }
+        .data-table tr:hover { background: rgba(255,255,255,0.02); }
+
+        .balance-badge-grid {
+            display: flex;
+            gap: 12px;
+            flex-wrap: wrap;
+            margin-bottom: 16px;
+        }
+        .balance-chip {
+            background: var(--bg-card);
+            border: 1px solid var(--border);
+            padding: 8px 14px;
+            border-radius: var(--radius);
+            font-size: 0.85rem;
+        }
+        .balance-chip strong { color: var(--accent); }
+
+        .config-card {
+            background: #090d13;
+            border: 1px solid #334155;
+            border-radius: var(--radius);
+            padding: 16px;
+            font-family: monospace;
+            font-size: 0.85rem;
+            line-height: 1.6;
+            margin-top: 12px;
+            color: #e2e8f0;
+        }
+        .config-card .key { color: #f472b6; }
+        .config-card .val { color: #38bdf8; }
+
+        .grid-two {
+            display: grid;
+            grid-template-columns: 1fr;
+            gap: 24px;
+        }
+        @media(min-width: 900px) {
+            .grid-two { grid-template-columns: 1fr 1fr; }
+        }
+    </style>
+</head>
+<body>
+
+    <header class="app-header">
+        <div class="brand-container">
+            <span class="brand-title">Open Voices Library</span>
+            <span class="badge">Standalone Prototype • Example Data</span>
+        </div>
+        <div class="header-nav">
+            <a href="/docs" target="_blank">OpenAPI Docs (/docs)</a>
+            <a href="#agent-access">Agent & x402 Specs</a>
+        </div>
+        <div id="auth-container" class="auth-bar">
+            <span>Checking authentication...</span>
+        </div>
+    </header>
+
+    <div class="container">
+        <div id="system-banner" class="system-banner"></div>
+
+        <!-- 1. Map Section -->
+        <section class="section-panel">
+            <div class="section-header">
+                <div>
+                    <h2 class="section-title">Geographic Voice Registry</h2>
+                    <p class="section-subtitle">Regional hubs & indigenous speech communities recorded across Africa</p>
+                </div>
+                <button class="btn btn-secondary btn-sm" onclick="fetchRegions()">Reload Regions</button>
+            </div>
+            <div id="regions-map"></div>
+        </section>
+
+        <!-- 2. Voice Catalogue Section -->
+        <section class="section-panel" id="voices-section">
+            <div class="section-header">
+                <div>
+                    <h2 class="section-title">Voice Catalogue & Language Search</h2>
+                    <p class="section-subtitle">Search dataset by language code, regional origin, or keyword</p>
+                </div>
+            </div>
+
+            <div class="filter-grid">
+                <div class="form-group">
+                    <label for="search-language">Language</label>
+                    <input type="text" id="search-language" class="form-control" placeholder="e.g. yor, swa, amh, hau">
+                </div>
+                <div class="form-group">
+                    <label for="search-region">Region / Country</label>
+                    <input type="text" id="search-region" class="form-control" placeholder="e.g. West Africa, Kenya">
+                </div>
+                <div class="form-group">
+                    <label for="search-q">Keyword Search</label>
+                    <input type="text" id="search-q" class="form-control" placeholder="e.g. narrative, conversational">
+                </div>
+                <div style="display: flex; gap: 8px;">
+                    <button class="btn" onclick="fetchVoices()">Search</button>
+                    <button class="btn btn-secondary" onclick="resetVoiceFilters()">Reset</button>
+                </div>
+            </div>
+
+            <div id="voice-cards-container" class="voice-grid">
+                <p style="color: var(--text-muted);">Loading catalogue...</p>
+            </div>
+
+            <div id="x402-inspector" class="inspector-panel">
+                <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom: 8px;">
+                    <strong style="color:#f59e0b; font-size:0.85rem;">x402 Payment Challenge Inspector (HTTP 402)</strong>
+                    <button class="btn btn-secondary btn-sm" onclick="document.getElementById('x402-inspector').style.display='none'">Close</button>
+                </div>
+                <pre id="x402-inspector-content"></pre>
+            </div>
+        </section>
+
+        <div class="grid-two">
+            <!-- 3. Buy Minutes Section -->
+            <section class="section-panel" id="minutes-section">
+                <div class="section-header">
+                    <div>
+                        <h2 class="section-title">Buy Rendering Minutes</h2>
+                        <p class="section-subtitle">Purchase usage minutes for voice synthesis synthesis</p>
+                    </div>
+                </div>
+
+                <div id="balance-summary-container">
+                    <p style="color: var(--text-muted); font-size:0.85rem; margin-bottom: 12px;">Sign in to view your current voice minute balances.</p>
+                </div>
+
+                <form id="purchase-minutes-form" onsubmit="handlePurchaseMinutes(event)">
+                    <div class="form-group" style="margin-bottom: 12px;">
+                        <label for="purchase-voice-select">Voice Model</label>
+                        <select id="purchase-voice-select" class="form-control" required>
+                            <option value="">Select a voice...</option>
+                        </select>
+                    </div>
+                    <div class="form-group" style="margin-bottom: 16px;">
+                        <label for="purchase-minutes-input">Minutes to Purchase</label>
+                        <input type="number" id="purchase-minutes-input" class="form-control" min="1" max="1000" value="5" required>
+                    </div>
+                    <button type="submit" class="btn btn-accent" style="width: 100%; justify-content: center;">
+                        Buy Minutes (Prototype Stub Checkout)
+                    </button>
+                </form>
+                <div style="margin-top: 14px; font-size: 0.75rem; color: var(--text-muted); line-height: 1.4;">
+                    <strong>Notice:</strong> Human web purchases are simulated via stub mode in this evaluation build. Autonomous agents perform machine-to-machine checkout using USDC on <strong>{{ x402_network_name }}</strong> against this identical endpoint.
+                </div>
+            </section>
+
+            <!-- 4. Studio Section -->
+            <section class="section-panel" id="studio-section">
+                <div class="section-header">
+                    <div>
+                        <h2 class="section-title">Script Render Studio</h2>
+                        <p class="section-subtitle">Synthesize text scripts into speech using available minutes</p>
+                    </div>
+                </div>
+
+                <form id="render-form" onsubmit="handleRenderScript(event)">
+                    <div class="form-group" style="margin-bottom: 12px;">
+                        <label for="studio-voice-select">Synthesis Voice</label>
+                        <select id="studio-voice-select" class="form-control" required>
+                            <option value="">Select a voice...</option>
+                        </select>
+                    </div>
+                    <div class="form-group" style="margin-bottom: 16px;">
+                        <label for="studio-script-input">Script Text</label>
+                        <textarea id="studio-script-input" class="form-control" rows="4" placeholder="Enter script text to synthesize..." required></textarea>
+                    </div>
+                    <div style="display:flex; justify-content:space-between; align-items:center;">
+                        <span style="font-size:0.75rem; color: var(--text-muted);">Backend: <code>{{ renderer_backend }}</code></span>
+                        <button type="submit" class="btn" id="render-submit-btn">Render Script</button>
+                    </div>
+                </form>
+
+                <div style="margin-top: 12px; font-size: 0.75rem; color: var(--text-muted);">
+                    * Prototype renders placeholder WAV audio; calculated duration is deducted from your voice minute balance.
+                </div>
+            </section>
+        </div>
+
+        <!-- Recent Renders -->
+        <section class="section-panel">
+            <div class="section-header">
+                <div>
+                    <h2 class="section-title">Recent Studio Renders</h2>
+                    <p class="section-subtitle">History of rendered audio and cryptographic generation proofs</p>
+                </div>
+                <button class="btn btn-secondary btn-sm" onclick="fetchRenders()">Refresh Renders</button>
+            </div>
+            <div id="renders-table-container" style="overflow-x: auto;">
+                <p style="color: var(--text-muted); font-size: 0.85rem;">No renders found.</p>
+            </div>
+        </section>
+
+        <!-- 5. Licences & Agent Access -->
+        <section class="section-panel" id="agent-access">
+            <div class="section-header">
+                <div>
+                    <h2 class="section-title">Licences & Agent Access (MCP + REST + x402)</h2>
+                    <p class="section-subtitle">Access protocols for autonomous actors and verified user ownership records</p>
+                </div>
+            </div>
+
+            <h3 style="font-size: 0.95rem; font-weight: 600; margin-bottom: 8px;">Your Verified Licences</h3>
+            <div id="licences-container" style="overflow-x: auto; margin-bottom: 24px;">
+                <p style="color: var(--text-muted); font-size: 0.85rem;">Sign in to view your registered licences.</p>
+            </div>
+
+            <h3 style="font-size: 0.95rem; font-weight: 600; margin-bottom: 8px;">Autonomous Agent Integration Specs</h3>
+            <div class="config-card">
+                <div><span class="key">OpenAPI Documentation:</span> <a href="/docs" target="_blank" class="val">/docs</a></div>
+                <div><span class="key">MCP JSON-RPC Endpoint:</span> <span class="val">POST /mcp</span></div>
+                <div><span class="key">MCP Registered Tools:</span> <span class="val">search_voices, list_regions, get_voice_sample, purchase_voice_licence, verify_licence</span></div>
+                <div style="margin-top: 6px;"><span class="key">x402 Protocol:</span> <span class="val">RFC compliant HTTP 402 Micropayments</span></div>
+                <div><span class="key">Settlement Network:</span> <span class="val">{{ x402_network }} ({{ x402_network_name }})</span></div>
+                <div><span class="key">USDC Asset Address:</span> <span class="val">{{ x402_usdc_asset }}</span></div>
+                <div><span class="key">Merchant Pay-To Address:</span> <span class="val">{{ x402_pay_to }}</span></div>
+                <div style="margin-top: 6px; color: var(--warning);">Note: Environment configured for Testnet only. Multi-speaker Dialogues are planned for an upcoming milestone.</div>
+            </div>
+        </section>
+    </div>
+
+    <script>
+        // State
+        let currentUser = null;
+        let voiceCache = [];
+        let leafletMap = null;
+        let mapMarkersLayer = null;
+
+        // Utility: HTML Escape
+        function escapeHtml(str) {
+            if (str === null || str === undefined) return '';
+            return String(str)
+                .replace(/&/g, '&amp;')
+                .replace(/</g, '&lt;')
+                .replace(/>/g, '&gt;')
+                .replace(/"/g, '&quot;')
+                .replace(/'/g, '&#039;');
+        }
+
+        // Notification System
+        function notify(message, type = 'error') {
+            const banner = document.getElementById('system-banner');
+            banner.className = `system-banner ${type}`;
+            banner.innerHTML = escapeHtml(message);
+            window.scrollTo({ top: 0, behavior: 'smooth' });
+            setTimeout(() => {
+                banner.className = 'system-banner';
+                banner.innerHTML = '';
+            }, 7000);
+        }
+
+        // API Wrapper
+        async function apiFetch(endpoint, options = {}) {
+            try {
+                const response = await fetch(endpoint, {
+                    headers: {
+                        'Content-Type': 'application/json',
+                        'Accept': 'application/json',
+                        ...(options.headers || {})
+                    },
+                    ...options
+                });
+
+                if (response.status === 402) {
+                    const data = await response.json();
+                    return { ok: false, status: 402, data };
+                }
+
+                if (!response.ok) {
+                    const errorData = await response.json().catch(() => ({}));
+                    const detail = errorData.detail || errorData.message || `Request failed with status ${response.status}`;
+                    throw new Error(detail);
+                }
+
+                const data = await response.json().catch(() => ({}));
+                return { ok: true, status: response.status, data };
+            } catch (err) {
+                console.error(`Fetch error at ${endpoint}:`, err);
+                throw err;
+            }
+        }
+
+        // Authentication Handling
+        async function checkAuth() {
+            const container = document.getElementById('auth-container');
+            try {
+                const res = await apiFetch('/api/v1/auth/me');
+                if (res.ok && res.data && res.data.authenticated) {
+                    currentUser = res.data;
+                    container.innerHTML = `
+                        <span>Signed in as <strong>${escapeHtml(currentUser.email)}</strong></span>
+                        <button class="btn btn-secondary btn-sm" onclick="handleLogout()">Sign Out</button>
+                    `;
+                    fetchBalances();
+                    fetchLicences();
+                    fetchRenders();
+                } else {
+                    currentUser = null;
+                    container.innerHTML = `
+                        <input type="email" id="auth-email-input" placeholder="user@example.com" required>
+                        <button class="btn btn-sm" onclick="handleLogin()">Sign In</button>
+                    `;
+                    renderLoggedOutStates();
+                }
+            } catch (err) {
+                currentUser = null;
+                container.innerHTML = `
+                    <input type="email" id="auth-email-input" placeholder="user@example.com" required>
+                    <button class="btn btn-sm" onclick="handleLogin()">Sign In</button>
+                `;
+                renderLoggedOutStates();
+            }
+        }
+
+        async function handleLogin() {
+            const input = document.getElementById('auth-email-input');
+            const email = input ? input.value.trim() : '';
+            if (!email) {
+                notify('Please enter a valid email address');
+                return;
+            }
+            try {
+                await apiFetch('/api/v1/auth/login', {
+                    method: 'POST',
+                    body: JSON.stringify({ email })
+                });
+                notify(`Logged in as ${email}`, 'success');
+                checkAuth();
+            } catch (err) {
+                notify(err.message);
+            }
+        }
+
+        async function handleLogout() {
+            try {
+                await apiFetch('/api/v1/auth/logout', { method: 'POST' });
+                notify('Logged out successfully', 'success');
+                checkAuth();
+            } catch (err) {
+                notify(err.message);
+            }
+        }
+
+        function renderLoggedOutStates() {
+            document.getElementById('balance-summary-container').innerHTML =
+                '<p style="color: var(--text-muted); font-size:0.85rem; margin-bottom: 12px;">Sign in to view your active minute balances.</p>';
+            document.getElementById('licences-container').innerHTML =
+                '<p style="color: var(--text-muted); font-size: 0.85rem;">Sign in to inspect granted licences.</p>';
+            document.getElementById('renders-table-container').innerHTML =
+                '<p style="color: var(--text-muted); font-size: 0.85rem;">Sign in to view past renders.</p>';
+        }
+
+        // Map Section
+        function initMap() {
+            if (leafletMap) return;
+            leafletMap = L.map('regions-map').setView([4, 18], 3);
+            L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', {
+                maxZoom: 18,
+                attribution: '&copy; OpenStreetMap contributors'
+            }).addTo(leafletMap);
+            mapMarkersLayer = L.layerGroup().addTo(leafletMap);
+        }
+
+        async function fetchRegions() {
+            initMap();
+            try {
+                const res = await apiFetch('/api/v1/regions');
+                if (res.ok && Array.isArray(res.data)) {
+                    mapMarkersLayer.clearLayers();
+                    res.data.forEach(reg => {
+                        const lat = reg.latitude || reg.lat;
+                        const lng = reg.longitude || reg.lng || reg.lon;
+                        if (lat !== undefined && lng !== undefined) {
+                            const marker = L.circleMarker([lat, lng], {
+                                radius: 7 + Math.min(reg.voice_count || 1, 10),
+                                fillColor: '#3b82f6',
+                                color: '#93c5fd',
+                                weight: 2,
+                                opacity: 0.9,
+                                fillOpacity: 0.6
+                            });
+
+                            const languages = Array.isArray(reg.languages) ? reg.languages.join(', ') : (reg.languages || 'N/A');
+                            const popupHtml = `
+                                <div style="color: #111; font-size: 0.85rem;">
+                                    <strong>${escapeHtml(reg.city || 'Unknown')}, ${escapeHtml(reg.country || '')}</strong><br/>
+                                    <span>Region: ${escapeHtml(reg.region || 'N/A')}</span><br/>
+                                    <span>Languages: ${escapeHtml(languages)}</span><br/>
+                                    <span>Available Voices: ${escapeHtml(reg.voice_count || 0)}</span><br/>
+                                    <button class="btn btn-sm" style="margin-top:6px;" onclick="applyRegionFilter('${escapeHtml(reg.country || reg.region)}')">Filter Catalogue</button>
+                                </div>
+                            `;
+                            marker.bindPopup(popupHtml);
+                            mapMarkersLayer.addLayer(marker);
+                        }
+                    });
+                }
+            } catch (err) {
+                notify('Failed to load regions: ' + err.message);
+            }
+        }
+
+        function applyRegionFilter(filterVal) {
+            document.getElementById('search-region').value = filterVal;
+            fetchVoices();
+            const elem = document.getElementById('voices-section');
+            if (elem) elem.scrollIntoView({ behavior: 'smooth' });
+        }
+
+        // Voice Catalogue Section
+        async function fetchVoices() {
+            const lang = document.getElementById('search-language').value.trim();
+            const region = document.getElementById('search-region').value.trim();
+            const q = document.getElementById('search-q').value.trim();
+
+            const params = new URLSearchParams();
+            if (lang) params.append('language', lang);
+            if (region) params.append('region', region);
+            if (q) params.append('q', q);
+
+            const container = document.getElementById('voice-cards-container');
+            container.innerHTML = '<p style="color: var(--text-muted);">Fetching voices...</p>';
+
+            try {
+                const res = await apiFetch(`/api/v1/voices?${params.toString()}`);
+                if (res.ok) {
+                    voiceCache = res.data;
+                    renderVoiceCards(voiceCache);
+                    populateVoiceDropdowns(voiceCache);
+                }
+            } catch (err) {
+                container.innerHTML = '<p style="color: var(--danger);">Failed to load voices.</p>';
+                notify('Could not load voices: ' + err.message);
+            }
+        }
+
+        function resetVoiceFilters() {
+            document.getElementById('search-language').value = '';
+            document.getElementById('search-region').value = '';
+            document.getElementById('search-q').value = '';
+            fetchVoices();
+        }
+
+        function renderVoiceCards(voices) {
+            const container = document.getElementById('voice-cards-container');
+            if (!voices || voices.length === 0) {
+                container.innerHTML = '<p style="color: var(--text-muted);">No voices match your query.</p>';
+                return;
+            }
+
+            container.innerHTML = voices.map(v => `
+                <div class="voice-card">
+                    <div class="voice-header">
+                        <div>
+                            <div class="voice-title">${escapeHtml(v.name)}</div>
+                            <div class="voice-meta">${escapeHtml(v.language)} (${escapeHtml(v.language_code || v.language)}) • ${escapeHtml(v.country || v.region || '')}</div>
+                        </div>
+                        <span class="voice-style-pill">${escapeHtml(v.style || 'Standard')}</span>
+                    </div>
+                    <div class="voice-desc">${escapeHtml(v.description || 'Natural speech dataset model.')}</div>
+                    ${v.sample_phrase ? `<div class="voice-phrase">"${escapeHtml(v.sample_phrase)}"</div>` : ''}
+                    ${v.preview_url ? `<audio controls src="${escapeHtml(v.preview_url)}" preload="none"></audio>` : ''}
+                    <div class="voice-pricing">
+                        <span>Sample: <strong>${v.sample_price_usdc !== undefined ? v.sample_price_usdc : '0.01'} USDC</strong></span>
+                        <span>Rate: <strong>${v.price_per_minute_usdc !== undefined ? v.price_per_minute_usdc : '0.05'} USDC/min</strong></span>
+                    </div>
+                    <div class="voice-actions">
+                        <button class="btn btn-secondary btn-sm" onclick="selectForPurchase('${escapeHtml(v.id)}')">Buy Minutes</button>
+                        <button class="btn btn-secondary btn-sm" onclick="selectForStudio('${escapeHtml(v.id)}')">Use in Studio</button>
+                        <button class="btn btn-warning btn-sm" onclick="test402Challenge('${escapeHtml(v.id)}')">Test x402 (402)</button>
+                    </div>
+                </div>
+            `).join('');
+        }
+
+        function populateVoiceDropdowns(voices) {
+            const purchaseSelect = document.getElementById('purchase-voice-select');
+            const studioSelect = document.getElementById('studio-voice-select');
+
+            const options = voices.map(v =>
+                `<option value="${escapeHtml(v.id)}">${escapeHtml(v.name)} (${escapeHtml(v.language_code || v.language)})</option>`
+            ).join('');
+
+            purchaseSelect.innerHTML = '<option value="">Select a voice...</option>' + options;
+            studioSelect.innerHTML = '<option value="">Select a voice...</option>' + options;
+        }
+
+        async function test402Challenge(voiceId) {
+            const inspector = document.getElementById('x402-inspector');
+            const codeBlock = document.getElementById('x402-inspector-content');
+            inspector.style.display = 'block';
+            codeBlock.textContent = `Dispatching unauthenticated POST /api/v1/voices/${voiceId}/sample/purchase ...`;
+            inspector.scrollIntoView({ behavior: 'smooth' });
+
+            try {
+                const res = await apiFetch(`/api/v1/voices/${voiceId}/sample/purchase`, {
+                    method: 'POST',
+                    body: JSON.stringify({})
+                });
+
+                if (res.status === 402) {
+                    codeBlock.textContent = `HTTP/1.1 402 Payment Required\n` + JSON.stringify(res.data, null, 2);
+                } else if (res.ok) {
+                    codeBlock.textContent = `HTTP/1.1 200 OK (Payment already verified or free sample):\n` + JSON.stringify(res.data, null, 2);
+                } else {
+                    codeBlock.textContent = `Response status: ${res.status}\n` + JSON.stringify(res.data, null, 2);
+                }
+            } catch (err) {
+                codeBlock.textContent = 'Error testing endpoint: ' + err.message;
+            }
+        }
+
+        function selectForPurchase(voiceId) {
+            const select = document.getElementById('purchase-voice-select');
+            select.value = voiceId;
+            document.getElementById('minutes-section').scrollIntoView({ behavior: 'smooth' });
+        }
+
+        function selectForStudio(voiceId) {
+            const select = document.getElementById('studio-voice-select');
+            select.value = voiceId;
+            document.getElementById('studio-section').scrollIntoView({ behavior: 'smooth' });
+        }
+
+        // Buy Minutes Section
+        async function fetchBalances() {
+            if (!currentUser) return;
+            const container = document.getElementById('balance-summary-container');
+            try {
+                const res = await apiFetch('/api/v1/minutes');
+                if (res.ok) {
+                    const balances = res.data;
+                    const keys = Object.keys(balances || {});
+                    if (keys.length === 0) {
+                        container.innerHTML = '<p style="color: var(--text-muted); font-size:0.85rem; margin-bottom: 12px;">No minute balances active. Purchase below to synthesize audio.</p>';
+                        return;
+                    }
+                    container.innerHTML = `
+                        <div class="balance-badge-grid">
+                            ${keys.map(k => `
+                                <div class="balance-chip">
+                                    Voice: <strong>${escapeHtml(k)}</strong> — Balance: <strong>${escapeHtml(balances[k])} min</strong>
+                                </div>
+                            `).join('')}
+                        </div>
+                    `;
+                }
+            } catch (err) {
+                container.innerHTML = '<p style="color: var(--danger); font-size:0.85rem;">Failed to fetch balances.</p>';
+            }
+        }
+
+        async function handlePurchaseMinutes(e) {
+            e.preventDefault();
+            if (!currentUser) {
+                notify('Please sign in before purchasing minutes.');
+                return;
+            }
+            const voiceId = document.getElementById('purchase-voice-select').value;
+            const minutes = parseInt(document.getElementById('purchase-minutes-input').value, 10);
+
+            if (!voiceId || !minutes || minutes <= 0) {
+                notify('Select a voice and enter a valid positive duration');
+                return;
+            }
+
+            try {
+                const res = await apiFetch(`/api/v1/voices/${voiceId}/minutes/purchase`, {
+                    method: 'POST',
+                    body: JSON.stringify({
+                        minutes: minutes,
+                        checkout_mode: 'stub'
+                    })
+                });
+                if (res.ok) {
+                    notify(`Successfully credited ${minutes} minutes (stub checkout)!`, 'success');
+                    fetchBalances();
+                }
+            } catch (err) {
+                notify('Purchase failed: ' + err.message);
+            }
+        }
+
+        // Render Studio Section
+        async function handleRenderScript(e) {
+            e.preventDefault();
+            if (!currentUser) {
+                notify('Please sign in to render scripts.');
+                return;
+            }
+            const voiceId = document.getElementById('studio-voice-select').value;
+            const scriptText = document.getElementById('studio-script-input').value.trim();
+            const submitBtn = document.getElementById('render-submit-btn');
+
+            if (!voiceId || !scriptText) {
+                notify('Please select a voice and enter script text');
+                return;
+            }
+
+            submitBtn.disabled = true;
+            submitBtn.textContent = 'Rendering...';
+
+            try {
+                const res = await apiFetch('/api/v1/renders', {
+                    method: 'POST',
+                    body: JSON.stringify({
+                        voice_id: voiceId,
+                        script_text: scriptText
+                    })
+                });
+                if (res.ok) {
+                    notify('Script synthesized successfully!', 'success');
+                    document.getElementById('studio-script-input').value = '';
+                    fetchBalances();
+                    fetchRenders();
+                }
+            } catch (err) {
+                notify('Synthesis render failed: ' + err.message);
+            } finally {
+                submitBtn.disabled = false;
+                submitBtn.textContent = 'Render Script';
+            }
+        }
+
+        async function fetchRenders() {
+            if (!currentUser) return;
+            const container = document.getElementById('renders-table-container');
+            try {
+                const res = await apiFetch('/api/v1/renders');
+                if (res.ok) {
+                    const renders = res.data;
+                    if (!renders || renders.length === 0) {
+                        container.innerHTML = '<p style="color: var(--text-muted); font-size: 0.85rem;">No renders generated yet.</p>';
+                        return;
+                    }
+
+                    container.innerHTML = `
+                        <table class="data-table">
+                            <thead>
+                                <tr>
+                                    <th>Timestamp</th>
+                                    <th>Voice</th>
+                                    <th>Audio Output</th>
+                                    <th>Duration</th>
+                                    <th>Deducted</th>
+                                    <th>Licence ID</th>
+                                    <th>SHA-256 Hash</th>
+                                </tr>
+                            </thead>
+                            <tbody>
+                                ${renders.map(r => `
+                                    <tr>
+                                        <td>${escapeHtml(r.created_at ? new Date(r.created_at).toLocaleString() : 'Recent')}</td>
+                                        <td><strong>${escapeHtml(r.voice_id || 'N/A')}</strong></td>
+                                        <td>
+                                            ${r.audio_url ? `<audio controls src="${escapeHtml(r.audio_url)}" preload="none"></audio>` : 'Processing'}
+                                        </td>
+                                        <td>${escapeHtml(r.duration_seconds !== undefined ? r.duration_seconds + 's' : 'N/A')}</td>
+                                        <td>${escapeHtml(r.minutes_deducted !== undefined ? r.minutes_deducted + ' min' : 'N/A')}</td>
+                                        <td><code>${escapeHtml(r.licence ? r.licence.id : (r.licence_id || 'N/A'))}</code></td>
+                                        <td><code title="${escapeHtml(r.sha256_hash || '')}">${escapeHtml((r.sha256_hash || '').slice(0, 12))}...</code></td>
+                                    </tr>
+                                `).join('')}
+                            </tbody>
+                        </table>
+                    `;
+                }
+            } catch (err) {
+                container.innerHTML = '<p style="color: var(--danger); font-size: 0.85rem;">Could not load renders.</p>';
+            }
+        }
+
+        // Licences Section
+        async function fetchLicences() {
+            if (!currentUser) return;
+            const container = document.getElementById('licences-container');
+            try {
+                const res = await apiFetch('/api/v1/licences');
+                if (res.ok) {
+                    const licences = res.data;
+                    if (!licences || licences.length === 0) {
+                        container.innerHTML = '<p style="color: var(--text-muted); font-size: 0.85rem;">No licences registered under this account.</p>';
+                        return;
+                    }
+
+                    container.innerHTML = `
+                        <table class="data-table">
+                            <thead>
+                                <tr>
+                                    <th>Licence ID</th>
+                                    <th>Voice ID</th>
+                                    <th>Type</th>
+                                    <th>Status</th>
+                                    <th>Issued At</th>
+                                </tr>
+                            </thead>
+                            <tbody>
+                                ${licences.map(l => `
+                                    <tr>
+                                        <td><code>${escapeHtml(l.id)}</code></td>
+                                        <td>${escapeHtml(l.voice_id)}</td>
+                                        <td>${escapeHtml(l.licence_type || 'Usage Grant')}</td>
+                                        <td><span style="color: var(--accent);">&#10003; ${escapeHtml(l.status || 'Active')}</span></td>
+                                        <td>${escapeHtml(l.issued_at ? new Date(l.issued_at).toLocaleDateString() : 'N/A')}</td>
+                                    </tr>
+                                `).join('')}
+                            </tbody>
+                        </table>
+                    `;
+                }
+            } catch (err) {
+                container.innerHTML = '<p style="color: var(--danger); font-size: 0.85rem;">Could not load licences.</p>';
+            }
+        }
+
+        // Initialisation on Page Load
+        window.addEventListener('DOMContentLoaded', () => {
+            checkAuth();
+            fetchRegions();
+            fetchVoices();
+        });
+    </script>
+</body>
+</html>
